@@ -1586,5 +1586,106 @@
       syncLockBadgesUI(); syncAdminBackupUI(); loadDailyClosingSheetForDate(); renderAll(); startWelcomeSlideshow();
     });
   </script>
+
+  <!-- Firebase Compat SDK for Multi-Mobile Live Cloud Sync -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyDNgMxD1QL2gTJwBSDruyjZC5xRHEE0suc",
+      authDomain: "the-biryani-house-299d9.firebaseapp.com",
+      projectId: "the-biryani-house-299d9",
+      storageBucket: "the-biryani-house-299d9.firebasestorage.app",
+      messagingSenderId: "130158172633",
+      appId: "1:130158172633:web:04e79bbcdf1720de56a1c8",
+      measurementId: "G-TKGJ22YYFH"
+    };
+
+    (function initFirebaseCloudSync() {
+      const statusEl = document.getElementById('cloudSyncLiveText');
+      function setCloudStatus(msg, cls = 'text-xs font-semibold text-gray-600') {
+        if (statusEl) {
+          statusEl.textContent = msg;
+          statusEl.className = cls;
+        }
+      }
+
+      if (typeof firebase === 'undefined' || !firebaseConfig || !firebaseConfig.apiKey) {
+        setCloudStatus('Status: Firebase SDK not loaded.', 'text-xs font-semibold text-red-600');
+        return;
+      }
+
+      try {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(firebaseConfig);
+        }
+        const db = firebase.firestore();
+        const docRef = db.collection('pos_stores').doc('the_biryani_house_krishnanagar');
+        const clientId = 'client_' + Math.random().toString(36).slice(2, 10);
+        let applyingRemote = false;
+
+        window.pushAppStateToCloud = async function(stateObj) {
+          try {
+            setCloudStatus('Status: Syncing to Firestore...', 'text-xs font-semibold text-amber-700');
+            await docRef.set({
+              stateJson: JSON.stringify(stateObj),
+              updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+              updatedBy: typeof currentProfile !== 'undefined' ? currentProfile : 'Admin',
+              sourceClient: clientId
+            }, { merge: true });
+            setCloudStatus('Status: Connected & Live Synced (' + new Date().toLocaleTimeString() + ')', 'text-xs font-semibold text-emerald-700');
+          } catch (err) {
+            console.error('Firestore push error:', err);
+            setCloudStatus('Status: Sync error — ' + (err && err.message ? err.message : 'Check Firestore Rules'), 'text-xs font-semibold text-red-600');
+          }
+        };
+
+        docRef.onSnapshot((snap) => {
+          if (!snap.exists) {
+            setCloudStatus('Status: Connected (Waiting for first Sync Now / save)', 'text-xs font-semibold text-emerald-700');
+            return;
+          }
+          const data = snap.data() || {};
+          if (data.sourceClient === clientId || !data.stateJson) {
+            setCloudStatus('Status: Live Cloud Sync Active (' + (data.updatedBy || 'Admin') + ')', 'text-xs font-semibold text-emerald-700');
+            return;
+          }
+          try {
+            const remoteState = JSON.parse(data.stateJson);
+            if (remoteState && typeof remoteState === 'object' && typeof appState !== 'undefined') {
+              applyingRemote = true;
+              appState = Object.assign({}, typeof DEFAULT_STATE !== 'undefined' ? DEFAULT_STATE : {}, remoteState);
+              try { localStorage.setItem('tbh_app_state_v1', JSON.stringify(appState)); } catch (e) {}
+              if (typeof loadDailyClosingSheetForDate === 'function') loadDailyClosingSheetForDate();
+              if (typeof renderAll === 'function') renderAll();
+              applyingRemote = false;
+            }
+            setCloudStatus('Status: Live Updated from ' + (data.updatedBy || 'another device') + ' (' + new Date().toLocaleTimeString() + ')', 'text-xs font-semibold text-emerald-700');
+          } catch (parseErr) {
+            console.error('Remote state parse error:', parseErr);
+          }
+        }, (err) => {
+          console.error('Firestore listener error:', err);
+          setCloudStatus('Status: Connection error — ' + (err && err.message ? err.message : 'Enable Firestore & check rules'), 'text-xs font-semibold text-red-600');
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+          setTimeout(() => {
+            if (!applyingRemote && typeof appState !== 'undefined' && typeof window.pushAppStateToCloud === 'function') {
+              docRef.get().then((doc) => {
+                if (!doc.exists) {
+                  window.pushAppStateToCloud(appState);
+                }
+              }).catch(() => {});
+            }
+          }, 800);
+        });
+      } catch (err) {
+        console.error('Firebase init error:', err);
+        setCloudStatus('Status: Init error — ' + (err && err.message ? err.message : 'Invalid config'), 'text-xs font-semibold text-red-600');
+      }
+    })();
+  </script>
+
 </body>
 </html>
