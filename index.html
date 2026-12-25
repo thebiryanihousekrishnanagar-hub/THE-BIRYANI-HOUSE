@@ -1,0 +1,2015 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Biryani House - Cloud POS & Accounting</title>
+  <meta name="theme-color" content="#9F1239" />
+  <link id="faviconLink" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Ccircle cx='60' cy='60' r='56' fill='%239F1239'/%3E%3Ccircle cx='60' cy='60' r='46' fill='%23FFF7ED'/%3E%3Cpath d='M30 64 C30 90, 90 90, 90 64 Z' fill='%23D97706'/%3E%3Cpath d='M36 62 Q60 46 84 62 Z' fill='%2392400E'/%3E%3Ctext x='60' y='96' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='11' fill='%234C0519'%3EBIRYANI%3C/text%3E%3C/svg%3E" />
+  <link id="pwaManifestLink" rel="manifest" href="" />
+  <link id="appleTouchIconLink" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Ccircle cx='60' cy='60' r='56' fill='%239F1239'/%3E%3Ccircle cx='60' cy='60' r='46' fill='%23FFF7ED'/%3E%3Cpath d='M30 64 C30 90, 90 90, 90 64 Z' fill='%23D97706'/%3E%3Cpath d='M36 62 Q60 46 84 62 Z' fill='%2392400E'/%3E%3Ctext x='60' y='96' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='11' fill='%234C0519'%3EBIRYANI%3C/text%3E%3C/svg%3E" />
+  <meta property="og:title" content="The Biryani House - Cloud POS & Accounting" />
+  <meta property="og:image" content="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Ccircle cx='60' cy='60' r='56' fill='%239F1239'/%3E%3Ccircle cx='60' cy='60' r='46' fill='%23FFF7ED'/%3E%3Cpath d='M30 64 C30 90, 90 90, 90 64 Z' fill='%23D97706'/%3E%3Cpath d='M36 62 Q60 46 84 62 Z' fill='%2392400E'/%3E%3Ctext x='60' y='96' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='11' fill='%234C0519'%3EBIRYANI%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            biryani: {
+              red: '#9F1239',      /* Rich Royal Rose-Crimson */
+              dark: '#4C0519',     /* Deep Velvet Wine */
+              gold: '#D97706',     /* Warm Saffron Gold */
+              cream: '#FFF7ED',    /* Soft Warm Apricot Cream */
+              charcoal: '#0F172A'  /* Sleek Midnight Slate */
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Playfair Display', 'serif']
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Real-Time Cloud Sync (Multi-Mobile) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'the-biryani-house-pos';
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let isApplyingRemote = false;
+
+    async function initCloudSync() {
+      const envConfig = (typeof __firebase_config !== 'undefined' && __firebase_config) ? __firebase_config : '';
+      const fallbackConfig = {
+        apiKey: "AIzaSyDNgMxD1QL2gTJwBSDruyjZC5xRHEE0suc",
+        authDomain: "the-biryani-house-299d9.firebaseapp.com",
+        projectId: "the-biryani-house-299d9",
+        storageBucket: "the-biryani-house-299d9.firebasestorage.app",
+        messagingSenderId: "130158172633",
+        appId: "1:130158172633:web:04e79bbcdf1720de56a1c8",
+        measurementId: "G-TKGJ22YYFH"
+      };
+      if (!envConfig && !fallbackConfig) {
+        const el = document.getElementById('cloudSyncLiveText');
+        if (el) el.textContent = 'Offline / Local Only • Add Firebase config for GitHub Pages multi-mobile sync';
+        return;
+      }
+      try {
+        const firebaseConfig = envConfig ? JSON.parse(envConfig) : fallbackConfig;
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          const cred = await signInWithCustomToken(auth, __initial_auth_token);
+          currentUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          currentUser = cred.user;
+        }
+        if (!currentUser) return;
+
+        const stateRef = doc(db, 'artifacts', appId, 'public', 'data', 'tbh_shared_state', 'master');
+
+        onSnapshot(
+          stateRef,
+          (snap) => {
+            if (!snap.exists()) return;
+            const data = snap.data();
+            if (!data || !data.payload) return;
+            try {
+              const remoteState = JSON.parse(data.payload);
+              isApplyingRemote = true;
+              if (typeof appState !== 'undefined' && remoteState && typeof remoteState === 'object') {
+                Object.keys(remoteState).forEach((k) => { appState[k] = remoteState[k]; });
+                try { localStorage.setItem('tbh_app_state_v1', JSON.stringify(appState)); } catch (e) {}
+                if (typeof renderAll === 'function') renderAll();
+              }
+            } catch (e) {
+              console.error('Cloud parse error:', e);
+            } finally {
+              isApplyingRemote = false;
+            }
+          },
+          (err) => console.error('Cloud sync error:', err)
+        );
+
+        window.pushAppStateToCloud = async function (stateObj) {
+          if (!currentUser || !db || isApplyingRemote) return;
+          try {
+            await setDoc(stateRef, {
+              payload: JSON.stringify(stateObj),
+              updatedAt: new Date().toISOString(),
+              updatedBy: currentUser.uid
+            }, { merge: true });
+            const el = document.getElementById('cloudSyncLiveText');
+            if (el) el.textContent = 'Connected • Last synced ' + new Date().toLocaleTimeString();
+          } catch (e) {
+            console.error('Cloud save error:', e);
+          }
+        };
+      } catch (err) {
+        console.error('Cloud init error:', err);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', initCloudSync);
+  </script>
+  <style>
+    /* Mobile-Safe Viewport & Touch Scrolling */
+    html, body {
+      width: 100%;
+      max-width: 100vw;
+      overflow-x: hidden;
+      -webkit-text-size-adjust: 100%;
+      touch-action: manipulation;
+    }
+    @media (max-width: 768px) {
+      input, select, textarea {
+        font-size: 16px !important; /* Prevents iOS/Android auto-zoom on focus */
+      }
+      .main-app-shell {
+        min-height: 100dvh;
+        overflow: visible !important;
+      }
+      #mainViewport {
+        overflow-y: visible !important;
+        -webkit-overflow-scrolling: touch;
+      }
+      #mobileTabStrip {
+        position: sticky;
+        top: 0;
+        z-index: 25;
+      }
+    }
+    @media print {
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      .print-watermark {
+        display: flex !important;
+        position: fixed;
+        inset: 0;
+        align-items: center;
+        justify-content: center;
+        opacity: 0.08;
+        pointer-events: none;
+        z-index: 0;
+      }
+      .print-content-layer {
+        position: relative;
+        z-index: 10;
+      }
+      table { page-break-inside: auto; }
+      tr { page-break-inside: avoid; page-break-after: auto; }
+      thead { display: table-header-group; }
+      tfoot { display: table-footer-group; }
+      .shadow, .shadow-sm, .shadow-md, .shadow-lg, .shadow-xl { box-shadow: none !important; }
+      .border-gray-200 { border-color: #d1d5db !important; }
+    }
+    .print-watermark { display: none; }
+
+    /* PIN Lock Shake Animation */
+    @keyframes pinShake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+    .pin-shake { animation: pinShake 0.35s ease-in-out; }
+    
+    /* Reliable Mobile Touch Handling */
+    button, .nav-btn, .mobile-tab-btn { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    
+    /* Invoice Print Specific */
+    body.printing-invoice .main-app-shell { display: none !important; }
+    body.printing-invoice #invoiceModal { position: static !important; background: white !important; padding: 0 !important; display: block !important; }
+    body.printing-invoice #invoiceModalContent { max-width: 100% !important; box-shadow: none !important; border: none !important; margin: 0 !important; padding: 0 !important; }
+
+    /* Welcome Slideshow Overlay */
+    @keyframes welcomeSlideIn {
+      0% { opacity: 0; transform: translateY(28px) scale(0.92); }
+      65% { opacity: 1; transform: translateY(-8px) scale(1.03); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes welcomeBounceIn {
+      0% { opacity: 0; transform: translateY(-34px) scale(0.75); }
+      45% { opacity: 1; transform: translateY(10px) scale(1.08); }
+      70% { transform: translateY(-6px) scale(0.97); }
+      88% { transform: translateY(3px) scale(1.02); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes welcomePulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45); }
+      50% { box-shadow: 0 0 36px 8px rgba(245, 158, 11, 0.25); }
+    }
+    .welcome-slide-enter {
+      animation: welcomeSlideIn 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .welcome-bounce-in {
+      animation: welcomeBounceIn 1.25s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    .welcome-logo-glow {
+      animation: welcomePulseGlow 2.4s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- WELCOME SLIDESHOW INTRO (Shown on every software open across all profiles) -->
+  <div id="welcomeSlideshowOverlay" class="fixed inset-0 z-[200] flex items-center justify-center p-5 bg-gradient-to-br from-biryani-charcoal via-biryani-dark to-biryani-red text-white no-print transition-opacity duration-500">
+    <div class="w-full max-w-xl rounded-3xl bg-black/35 backdrop-blur-md border border-amber-400/35 shadow-2xl p-7 sm:p-10 text-center space-y-6 relative overflow-hidden">
+      <div class="flex items-center justify-between text-[11px] uppercase tracking-widest text-amber-200/80 font-semibold">
+        <span>Opening Intro</span>
+        <button type="button" onclick="dismissWelcomeSlideshow()" class="px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 text-amber-100 font-bold transition">Enter App →</button>
+      </div>
+
+      <!-- Slide Container -->
+      <div class="min-h-[230px] flex flex-col items-center justify-center">
+        <!-- Slide 1: Logo -->
+        <div id="welcomeSlide1" class="welcome-bounce-in flex flex-col items-center gap-4">
+          <div class="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl bg-white p-2.5 welcome-logo-glow flex items-center justify-center overflow-hidden" id="welcomeLogoSlot"></div>
+          <p class="text-xs uppercase tracking-[0.28em] text-amber-300 font-bold welcome-slide-enter">Official Cloud POS &amp; Accounts</p>
+        </div>
+
+        <!-- Slide 2: Welcome To The Biryani House -->
+        <div id="welcomeSlide2" class="hidden flex-col items-center gap-3">
+          <span class="px-4 py-1 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-bold tracking-widest uppercase welcome-bounce-in">When Life Needs Flavour</span>
+          <h1 class="font-serif text-3xl sm:text-5xl font-extrabold text-amber-100 leading-tight drop-shadow welcome-bounce-in">Welcome To<br/><span class="text-amber-400 italic tracking-wide">The Biryani House</span></h1>
+        </div>
+
+        <!-- Slide 3: Address -->
+        <div id="welcomeSlide3" class="hidden flex-col items-center gap-3">
+          <span class="px-4 py-1 rounded-full bg-white/15 border border-white/25 text-amber-100 text-xs font-bold tracking-widest uppercase welcome-bounce-in">Visit Us</span>
+          <h2 class="font-serif text-2xl sm:text-4xl font-extrabold text-amber-100 leading-snug drop-shadow welcome-bounce-in">Challange More, Krishnanagar, Nadia</h2>
+        </div>
+      </div>
+
+      <!-- Slide Dots & Controls -->
+      <div class="flex items-center justify-center gap-2.5 pt-2">
+        <button type="button" onclick="showWelcomeSlide(0)" id="welcomeDot0" class="w-7 h-2.5 rounded-full bg-amber-400 transition-all"></button>
+        <button type="button" onclick="showWelcomeSlide(1)" id="welcomeDot1" class="w-2.5 h-2.5 rounded-full bg-white/35 transition-all"></button>
+        <button type="button" onclick="showWelcomeSlide(2)" id="welcomeDot2" class="w-2.5 h-2.5 rounded-full bg-white/35 transition-all"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRINT WATERMARK (Shown only during printing) -->
+  <div class="print-watermark" id="globalPrintWatermark"></div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 no-print pointer-events-none"></div>
+
+  <!-- MAIN APPLICATION SHELL -->
+  <div class="main-app-shell flex flex-1 min-h-screen overflow-x-hidden lg:overflow-hidden">
+
+    <!-- MOBILE SIDEBAR BACKDROP -->
+    <div id="sidebarBackdrop" class="fixed inset-0 bg-black/50 z-40 hidden lg:hidden no-print" onclick="toggleSidebar(false)"></div>
+
+    <!-- SIDEBAR NAVIGATION -->
+    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-50 w-72 bg-biryani-charcoal text-white flex flex-col transition-transform duration-300 -translate-x-full lg:translate-x-0 no-print shadow-2xl">
+      <!-- Brand Header -->
+      <div class="p-5 border-b border-gray-700 bg-gradient-to-br from-biryani-dark via-biryani-red to-amber-700 flex items-center gap-3">
+        <div class="relative flex-shrink-0 group">
+          <div class="w-14 h-14 bg-white rounded-xl p-1 shadow-md flex items-center justify-center overflow-hidden" id="sidebarLogoSlot"></div>
+          <button type="button" onclick="openLogoUploadPicker()" title="Upload / Change Logo" class="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full bg-biryani-gold hover:bg-amber-600 text-white text-[10px] font-bold shadow flex items-center justify-center border border-white transition" aria-label="Change Logo">✎</button>
+        </div>
+        <div class="min-w-0">
+          <h1 class="brand-font font-bold text-lg leading-tight tracking-wide text-amber-100">THE BIRYANI HOUSE</h1>
+          <p class="text-[11px] text-amber-200/90 font-medium leading-snug mt-0.5">Challange More, Krishnanagar, Nadia</p>
+        </div>
+        <button class="lg:hidden ml-auto text-white/80 hover:text-white p-1" onclick="toggleSidebar(false)" aria-label="Close menu">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="flex-1 overflow-y-auto py-4 px-3 space-y-1" id="navMenu">
+        <button data-tab="dashboard" data-protected="true" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-gray-300 hover:bg-gray-800 hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+          <span>Dashboard</span>
+          <span class="tab-lock-badge ml-auto text-[10px] px-1.5 py-0.5 rounded bg-gray-700 text-amber-300">🔒</span>
+        </button>
+        <button data-tab="billing" data-protected="false" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all bg-biryani-red text-white shadow-md">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          <span>New Customer Bill</span>
+        </button>
+        <button data-tab="dailySales" data-protected="false" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-gray-300 hover:bg-gray-800 hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+          <span>Daily Sales/Income</span>
+        </button>
+        <button data-tab="customerDue" data-protected="false" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-gray-300 hover:bg-gray-800 hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          <span>View Customer Due</span>
+          <span id="navDueBadge" class="ml-auto bg-amber-500 text-gray-900 text-xs font-bold px-2 py-0.5 rounded-full hidden">0</span>
+        </button>
+        <button data-tab="stockExpense" data-protected="false" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-gray-300 hover:bg-gray-800 hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+          <span>Stock & Expense Sheet</span>
+        </button>
+        <button data-tab="ledgers" data-protected="true" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-gray-300 hover:bg-gray-800 hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span>Supplier & Partner Ledger</span>
+          <span class="tab-lock-badge ml-auto text-[10px] px-1.5 py-0.5 rounded bg-gray-700 text-amber-300">🔒</span>
+        </button>
+        <button data-tab="bank" data-protected="true" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-gray-300 hover:bg-gray-800 hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z"/></svg>
+          <span>Bank Balance Sheet</span>
+          <span class="tab-lock-badge ml-auto text-[10px] px-1.5 py-0.5 rounded bg-gray-700 text-amber-300">🔒</span>
+        </button>
+        <button data-tab="reports" data-protected="true" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-gray-300 hover:bg-gray-800 hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+          <span>Print Reports Center</span>
+          <span class="tab-lock-badge ml-auto text-[10px] px-1.5 py-0.5 rounded bg-gray-700 text-amber-300">🔒</span>
+        </button>
+        <button data-tab="master" data-protected="true" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-gray-300 hover:bg-gray-800 hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          <span>Master Management</span>
+          <span class="tab-lock-badge ml-auto text-[10px] px-1.5 py-0.5 rounded bg-gray-700 text-amber-300">🔒</span>
+        </button>
+        <button data-tab="settings" data-protected="true" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-gray-300 hover:bg-gray-800 hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg>
+          <span>Cloud Sync & PIN</span>
+          <span class="tab-lock-badge ml-auto text-[10px] px-1.5 py-0.5 rounded bg-gray-700 text-amber-300">🔒</span>
+        </button>
+      </nav>
+
+      <!-- Footer Info -->
+      <div class="p-4 border-t border-gray-800 text-xs text-gray-400 space-y-2">
+        <button type="button" onclick="triggerInstallApp()" class="w-full py-2 px-3 rounded-xl bg-biryani-gold/20 hover:bg-biryani-gold/30 text-amber-200 border border-amber-500/40 font-semibold transition flex items-center justify-center gap-2">
+          <span>Install App (PWA)</span>
+        </button>
+        <button type="button" id="lockTabsSidebarBtn" onclick="lockProtectedTabs()" class="w-full py-2 px-3 rounded-xl bg-red-950/70 hover:bg-red-900 text-red-200 border border-red-700/50 font-semibold transition flex items-center justify-center gap-2">
+          <span>🔒 Lock Protected Tabs</span>
+        </button>
+        <div class="flex items-center justify-between mb-1">
+          <span>Period:</span>
+          <span class="font-semibold text-amber-400">From 01-01-2027 (Continuous)</span>
+        </div>
+        <p class="text-[10px] text-gray-500">All edits automatically tagged with active Partner/Staff profile.</p>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT AREA -->
+    <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+
+      <!-- TOP BAR (Status Indicator & Profile Selector) -->
+      <header class="bg-white border-b border-gray-200 sticky top-0 z-30 no-print shadow-sm">
+        <div class="px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <button class="lg:hidden p-2 rounded-lg text-gray-600 hover:bg-gray-100" onclick="toggleSidebar(true)" aria-label="Open menu">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+            <div>
+              <h2 id="pageTitle" class="text-lg sm:text-xl font-bold text-gray-900">New Customer Bill</h2>
+              <p class="text-xs text-gray-500 hidden sm:block">THE BIRYANI HOUSE • Challange More, Krishnanagar, Nadia • From 01-01-2027 (Continuous)</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+            <!-- Lock Protected Tabs Button -->
+            <button id="lockTabsHeaderBtn" type="button" onclick="lockProtectedTabs()" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-gray-800 hover:bg-gray-900 text-amber-300 shadow-sm transition">
+              <span>🔒 Lock Tabs</span>
+            </button>
+
+            <!-- Install App Button (Shown when installable or on mobile) -->
+            <button id="installAppBtn" type="button" onclick="triggerInstallApp()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-biryani-red hover:bg-biryani-dark text-white shadow-sm transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+              <span>Install App</span>
+            </button>
+
+            <!-- Cloud Sync Status Badge -->
+            <div id="syncStatusBadge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200 transition-all">
+              <span id="syncDot" class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+              <span id="syncText">Offline - Will Sync</span>
+            </div>
+
+            <!-- Partner/Staff Profile Selector -->
+            <div class="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-xl px-3 py-1.5">
+              <span class="text-xs font-medium text-gray-500 hidden sm:inline">Active Profile:</span>
+              <select id="profileSelector" class="bg-transparent text-sm font-bold text-biryani-red focus:outline-none cursor-pointer">
+                <option value="Admin">Admin</option>
+                <option value="Arindam">Arindam</option>
+                <option value="Jhantu">Jhantu</option>
+                <option value="Subho">Subho</option>
+                <option value="Bani">Bani</option>
+                <option value="Manager">Manager</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- MOBILE QUICK-ACCESS TAB STRIP (< 768px) -->
+      <nav id="mobileTabStrip" class="md:hidden bg-biryani-charcoal text-white border-b border-gray-700 overflow-x-auto no-scrollbar no-print sticky top-0 z-20" style="-webkit-overflow-scrolling: touch;">
+        <div class="flex items-center gap-1.5 px-2.5 py-2 min-w-max">
+          <button type="button" data-tab="billing" onclick="switchTab('billing')" class="mobile-tab-btn px-3 py-2 rounded-lg text-xs font-bold whitespace-nowrap bg-biryani-red text-white shadow-sm">
+            New Bill
+          </button>
+          <button type="button" data-tab="dailySales" onclick="switchTab('dailySales')" class="mobile-tab-btn px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap bg-gray-800 text-gray-200 hover:bg-gray-700">
+            Daily Sales
+          </button>
+          <button type="button" data-tab="customerDue" onclick="switchTab('customerDue')" class="mobile-tab-btn px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap bg-gray-800 text-gray-200 hover:bg-gray-700">
+            Customer Due
+          </button>
+          <button type="button" data-tab="dashboard" onclick="switchTab('dashboard')" class="mobile-tab-btn px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap bg-gray-800 text-gray-200 hover:bg-gray-700 flex items-center gap-1">
+            <span>Dashboard</span><span class="tab-lock-badge text-[10px]">🔒</span>
+          </button>
+          <button type="button" data-tab="stockExpense" onclick="switchTab('stockExpense')" class="mobile-tab-btn px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap bg-gray-800 text-gray-200 hover:bg-gray-700 flex items-center gap-1">
+            <span>Stock</span>
+          </button>
+          <button type="button" data-tab="ledgers" onclick="switchTab('ledgers')" class="mobile-tab-btn px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap bg-gray-800 text-gray-200 hover:bg-gray-700 flex items-center gap-1">
+            <span>Ledgers</span><span class="tab-lock-badge text-[10px]">🔒</span>
+          </button>
+          <button type="button" data-tab="bank" onclick="switchTab('bank')" class="mobile-tab-btn px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap bg-gray-800 text-gray-200 hover:bg-gray-700 flex items-center gap-1">
+            <span>Bank</span><span class="tab-lock-badge text-[10px]">🔒</span>
+          </button>
+          <button type="button" data-tab="reports" onclick="switchTab('reports')" class="mobile-tab-btn px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap bg-gray-800 text-gray-200 hover:bg-gray-700 flex items-center gap-1">
+            <span>Reports</span><span class="tab-lock-badge text-[10px]">🔒</span>
+          </button>
+          <button type="button" data-tab="master" onclick="switchTab('master')" class="mobile-tab-btn px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap bg-gray-800 text-gray-200 hover:bg-gray-700 flex items-center gap-1">
+            <span>Master</span><span class="tab-lock-badge text-[10px]">🔒</span>
+          </button>
+          <button type="button" data-tab="settings" onclick="switchTab('settings')" class="mobile-tab-btn px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap bg-gray-800 text-gray-200 hover:bg-gray-700 flex items-center gap-1">
+            <span>Sync & PIN</span><span class="tab-lock-badge text-[10px]">🔒</span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- SCROLLABLE VIEWPORT -->
+      <main class="flex-1 overflow-y-auto p-4 sm:p-6 print-content-layer" id="mainViewport">
+
+        <!-- PRINT HEADER (Shown only on print inside viewport) -->
+        <div class="print-only mb-6 border-b-2 border-biryani-red pb-4 text-center">
+          <div class="flex items-center justify-center gap-4">
+            <div class="w-16 h-16" id="printHeaderLogoSlot"></div>
+            <div class="text-left">
+              <h1 class="brand-font text-2xl font-extrabold text-biryani-red tracking-wide">THE BIRYANI HOUSE</h1>
+              <p class="text-sm font-semibold text-gray-700">Challange More, Krishnanagar, Nadia</p>
+              <p class="text-xs text-gray-500" id="printSubtitle">When Life Needs Flavour • Official Report (2027)</p>
+              <p class="text-xs font-bold text-biryani-dark mt-0.5" id="printDateRangeText">Print Period: From 01-01-2027 to Open-Ended</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 1: DASHBOARD -->
+        <section id="tab-dashboard" class="tab-section hidden space-y-6">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="kpiCardsContainer"></div>
+          <div class="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm">
+            <h3 class="text-sm font-bold text-gray-700 uppercase tracking-wider mb-3">Quick Actions</h3>
+            <div class="flex flex-wrap gap-3">
+              <button onclick="switchTab('billing'); document.getElementById('billCustomerName').focus();" class="px-4 py-2.5 bg-biryani-red hover:bg-biryani-dark text-white rounded-xl text-sm font-semibold shadow-sm transition flex items-center gap-2">
+                <span>+ New Customer Bill</span>
+              </button>
+              <button onclick="switchTab('stockExpense');" class="px-4 py-2.5 bg-biryani-gold hover:bg-amber-700 text-white rounded-xl text-sm font-semibold shadow-sm transition">
+                + Add Stock / Expense
+              </button>
+              <button onclick="switchTab('customerDue');" class="px-4 py-2.5 bg-gray-800 hover:bg-gray-900 text-white rounded-xl text-sm font-semibold shadow-sm transition">
+                View Customer Dues
+              </button>
+              <button onclick="switchTab('reports');" class="px-4 py-2.5 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-xl text-sm font-semibold shadow-sm transition">
+                Print Reports Center
+              </button>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-gray-200 flex items-center justify-between">
+              <h3 class="font-bold text-gray-800">Recent Activity Log (Live Audit Trail)</h3>
+              <span class="text-xs text-gray-500">Tracks who added/edited each entry</span>
+            </div>
+            <div class="divide-y divide-gray-100 max-h-96 overflow-y-auto" id="activityLogList"></div>
+          </div>
+        </section>
+
+        <!-- TAB 2: DAILY INCOME & CUSTOMER BILLING -->
+        <section id="tab-billing" class="tab-section space-y-6">
+          <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 sm:p-6">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-lg font-bold text-gray-900" id="billFormTitle">Create New Customer Bill</h3>
+              <button type="button" onclick="resetBillForm()" class="text-xs text-gray-500 hover:text-biryani-red underline">Clear Form</button>
+            </div>
+            <form id="billForm" class="space-y-4">
+              <input type="hidden" id="editingBillId" />
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-gray-600 mb-1">Date (From 01-01-2027, Continuous)</label>
+                  <input type="date" id="billDate" min="2027-01-01" value="2027-01-01" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-biryani-red focus:border-biryani-red outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-gray-600 mb-1">Customer Name *</label>
+                  <input type="text" id="billCustomerName" placeholder="e.g. Rahul Das" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-biryani-red focus:border-biryani-red outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-gray-600 mb-1">Phone Number *</label>
+                  <input type="tel" id="billCustomerPhone" placeholder="e.g. 9876543210" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-biryani-red focus:border-biryani-red outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-gray-600 mb-1">Payment Mode</label>
+                  <select id="billPaymentMode" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-biryani-red outline-none">
+                    <option value="Cash">Cash</option>
+                    <option value="UPI/Online">UPI / Online</option>
+                    <option value="Zomato">Zomato</option>
+                  </select>
+                </div>
+              </div>
+              <div class="border border-gray-200 rounded-xl p-4 bg-biryani-cream/40 space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-gray-700 uppercase tracking-wider">Bill Items</span>
+                  <button type="button" onclick="addBillItemRow()" class="px-3 py-1 bg-biryani-gold hover:bg-amber-700 text-white rounded-lg text-xs font-semibold transition">+ Add Item Row</button>
+                </div>
+                <div id="billItemsContainer" class="space-y-2"></div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+                <div>
+                  <label class="block text-xs font-semibold text-gray-600 mb-1">Subtotal (₹)</label>
+                  <input type="text" id="billSubtotalDisplay" readonly value="₹0.00" class="w-full px-3 py-2 bg-gray-100 border border-gray-200 rounded-xl text-sm font-bold text-gray-800" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-gray-600 mb-1">Discount (₹)</label>
+                  <input type="number" id="billDiscount" min="0" step="0.01" value="0" oninput="recalcBillTotals()" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-biryani-red outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-gray-600 mb-1">Paid Amount (₹)</label>
+                  <input type="number" id="billPaidAmount" min="0" step="0.01" value="0" oninput="recalcBillTotals()" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm font-semibold text-emerald-700 focus:ring-2 focus:ring-emerald-500 outline-none" />
+                </div>
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 flex items-center justify-between">
+                  <div>
+                    <span class="block text-[10px] font-bold uppercase text-amber-800">Grand Total</span>
+                    <span id="billGrandTotalDisplay" class="text-lg font-extrabold text-biryani-red">₹0.00</span>
+                  </div>
+                  <div class="text-right">
+                    <span class="block text-[10px] font-bold uppercase text-gray-500">Due</span>
+                    <span id="billDueDisplay" class="text-sm font-bold text-gray-800">₹0.00</span>
+                  </div>
+                </div>
+              </div>
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-gray-100">
+                <div class="flex-1 flex flex-col sm:flex-row gap-2">
+                  <input type="text" id="billRemarks" placeholder="Optional note (e.g. Less spicy, extra raita)" class="flex-1 px-3 py-2 border border-gray-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-biryani-red" />
+                  <div class="flex items-center gap-2">
+                    <label for="billDueDate" class="text-xs font-semibold text-gray-600 whitespace-nowrap">Due Date:</label>
+                    <input type="date" id="billDueDate" min="2027-01-01" class="px-3 py-2 border border-gray-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-biryani-red" />
+                  </div>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button type="submit" class="px-5 py-2.5 bg-biryani-charcoal hover:bg-gray-900 text-white rounded-xl text-sm font-bold shadow transition">Save Bill</button>
+                  <button type="button" onclick="saveBillRecord(true)" class="px-5 py-2.5 bg-biryani-red hover:bg-biryani-dark text-white rounded-xl text-sm font-bold shadow transition">Save &amp; Print Bill</button>
+                </div>
+              </div>
+            </form>
+          </div>
+          <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-gray-200 flex items-center justify-between">
+              <h3 class="font-bold text-gray-800">Recent Customer Bills</h3>
+              <span class="text-xs text-gray-500" id="recentBillsCount">0 bills</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-gray-50 text-xs uppercase text-gray-600 border-b border-gray-200">
+                  <tr>
+                    <th class="px-4 py-3">Bill #</th>
+                    <th class="px-4 py-3">Date</th>
+                    <th class="px-4 py-3">Customer</th>
+                    <th class="px-4 py-3">Mode</th>
+                    <th class="px-4 py-3 text-right">Total</th>
+                    <th class="px-4 py-3 text-right">Paid</th>
+                    <th class="px-4 py-3 text-right">Due</th>
+                    <th class="px-4 py-3 text-center">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="recentBillsTableBody" class="divide-y divide-gray-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2B: DAILY SALES / INCOME -->
+        <section id="tab-dailySales" class="tab-section hidden space-y-6">
+          <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="text-lg font-bold text-gray-900">Daily Sales / Income</h3>
+                <p class="text-xs text-gray-500">Auto-fills Unit Price from Menu Items Master with Daily, Monthly &amp; Yearly summary and print.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 no-print">
+                <button type="button" onclick="printSingleSectionReport('dailySales')" class="px-4 py-2 bg-biryani-red hover:bg-biryani-dark text-white rounded-xl text-xs font-bold shadow transition">Print Daily Sales</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+                <span class="block text-[10px] font-bold uppercase text-emerald-800">Total Income (Filtered)</span>
+                <span id="summaryDailySalesTotal" class="text-xl font-extrabold text-emerald-900">₹0.00</span>
+              </div>
+              <div class="bg-amber-50 border border-amber-200 rounded-xl p-3">
+                <span class="block text-[10px] font-bold uppercase text-amber-800">Cash in Hand</span>
+                <span id="summaryCashTotal" class="text-lg font-extrabold text-amber-900">₹0.00</span>
+              </div>
+              <div class="bg-blue-50 border border-blue-200 rounded-xl p-3">
+                <span class="block text-[10px] font-bold uppercase text-blue-800">UPI</span>
+                <span id="summaryUpiTotal" class="text-lg font-extrabold text-blue-900">₹0.00</span>
+              </div>
+              <div class="bg-red-50 border border-red-200 rounded-xl p-3">
+                <span class="block text-[10px] font-bold uppercase text-red-800">Zomato</span>
+                <span id="summaryZomatoTotal" class="text-lg font-extrabold text-biryani-red">₹0.00</span>
+              </div>
+            </div>
+            <form id="dailySalesForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-biryani-cream/40 border border-amber-200 rounded-2xl p-4">
+              <input type="hidden" id="editingDailySaleId" />
+              <div class="sm:col-span-2 lg:col-span-4 flex items-center justify-between">
+                <h4 class="text-sm font-bold text-gray-900" id="dailySalesFormTitle">Add Daily Sales / Income Entry</h4>
+                <button type="button" onclick="resetDailySalesForm()" class="text-xs text-gray-500 hover:text-biryani-red underline">Clear</button>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-600 mb-1">Date *</label>
+                <input type="date" id="dsDate" min="2027-01-01" value="2027-01-01" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-600 mb-1">Menu Item *</label>
+                <select id="dsMenuItem" required onchange="syncDailySalesPrice()" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-biryani-red outline-none"></select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-600 mb-1">Unit Price (₹)</label>
+                <input type="number" id="dsUnitPrice" readonly step="0.01" value="0.00" class="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm bg-gray-100 font-bold text-gray-800" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-600 mb-1">Qty *</label>
+                <input type="number" id="dsQty" min="1" step="1" value="1" required oninput="syncDailySalesPrice()" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-biryani-red outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-600 mb-1">Discount (₹)</label>
+                <input type="number" id="dsDiscount" min="0" step="0.01" value="0" oninput="syncDailySalesPrice()" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-biryani-red outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-600 mb-1">Menu Item Price (₹)</label>
+                <input type="number" id="dsTotalPrice" readonly step="0.01" value="0.00" class="w-full px-3 py-2 border border-emerald-200 rounded-xl text-sm bg-emerald-50 font-extrabold text-emerald-800" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-600 mb-1">Payment Mode *</label>
+                <select id="dsPaymentMode" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-biryani-red outline-none">
+                  <option value="Cash in Hand">Cash in Hand</option>
+                  <option value="Upi">Upi</option>
+                  <option value="Zomato">Zomato</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-600 mb-1">Remarks</label>
+                <input type="text" id="dsRemarks" placeholder="Optional note (e.g. Parcel, Table 4)" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white" />
+              </div>
+              <div class="sm:col-span-2 lg:col-span-4 flex justify-end gap-2 pt-1">
+                <button type="button" onclick="resetDailySalesForm()" class="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-xl text-xs font-bold hover:bg-gray-50">Cancel</button>
+                <button type="submit" id="dailySalesSubmitBtn" class="px-5 py-2 bg-biryani-red hover:bg-biryani-dark text-white rounded-xl text-sm font-bold shadow transition">Save Sales Entry</button>
+              </div>
+            </form>
+          </div>
+          <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-bold uppercase text-gray-500 mr-1">View Period:</span>
+              <button type="button" data-ds-period="all" onclick="setDailySalesPeriod('all')" class="ds-period-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-900 text-white">All</button>
+              <button type="button" data-ds-period="daily" onclick="setDailySalesPeriod('daily')" class="ds-period-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200">Daily</button>
+              <button type="button" data-ds-period="monthly" onclick="setDailySalesPeriod('monthly')" class="ds-period-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200">Monthly</button>
+              <button type="button" data-ds-period="yearly" onclick="setDailySalesPeriod('yearly')" class="ds-period-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200">Yearly</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="text-xs font-semibold text-gray-600">Reference Date:</label>
+              <input type="date" id="dsFilterDate" min="2027-01-01" value="2027-01-01" onchange="renderAll()" class="px-3 py-1.5 border border-gray-300 rounded-lg text-xs bg-white" />
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-3 border-b border-gray-200 flex items-center justify-between bg-emerald-50/40">
+              <h4 class="font-bold text-gray-900 text-sm">Daily Sales / Income Transactions</h4>
+              <span class="text-xs font-semibold text-emerald-800" id="dailySalesCountBadge">0 entries</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-gray-50 text-xs uppercase text-gray-600 border-b border-gray-200">
+                  <tr>
+                    <th class="px-4 py-2.5">Date</th>
+                    <th class="px-4 py-2.5">Menu Item</th>
+                    <th class="px-4 py-2.5 text-right">Unit Price (₹)</th>
+                    <th class="px-4 py-2.5 text-right">Qty</th>
+                    <th class="px-4 py-2.5 text-right">Discount (₹)</th>
+                    <th class="px-4 py-2.5 text-right">Item Price (₹)</th>
+                    <th class="px-4 py-2.5">Payment Mode</th>
+                    <th class="px-4 py-2.5">Remarks</th>
+                    <th class="px-4 py-2.5 text-center no-print">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="dailySalesTableBody" class="divide-y divide-gray-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: VIEW CUSTOMER DUE -->
+        <section id="tab-customerDue" class="tab-section hidden space-y-6">
+          <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-lg font-bold text-gray-900">Customer Due List</h3>
+              <p class="text-xs text-gray-500">All pending customer balances. Tap Record Payment when collected.</p>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="bg-red-50 border border-red-200 px-4 py-2 rounded-xl text-right">
+                <span class="block text-[10px] font-bold uppercase text-red-700">Total Pending Due</span>
+                <span id="totalCustomerDueDisplay" class="text-lg font-extrabold text-biryani-red">₹0.00</span>
+              </div>
+              <input type="text" id="dueSearchInput" oninput="renderCustomerDues()" placeholder="Search name / phone..." class="px-3 py-2 border border-gray-300 rounded-xl text-sm outline-none focus:ring-2 focus:ring-biryani-red" />
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-gray-50 text-xs uppercase text-gray-600 border-b border-gray-200">
+                <tr>
+                  <th class="px-4 py-3">Bill #</th>
+                  <th class="px-4 py-3">Date</th>
+                  <th class="px-4 py-3">Due Date</th>
+                  <th class="px-4 py-3">Customer &amp; Phone</th>
+                  <th class="px-4 py-3 text-right">Total</th>
+                  <th class="px-4 py-3 text-right">Paid</th>
+                  <th class="px-4 py-3 text-right">Due</th>
+                  <th class="px-4 py-3 text-center">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="customerDueTableBody" class="divide-y divide-gray-100"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- TAB 4: STOCK & EXPENSE SHEET -->
+        <section id="tab-stockExpense" class="tab-section hidden space-y-6">
+          <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h3 class="text-lg font-bold text-gray-900">Stock &amp; Daily Expense Sheet</h3>
+                <p class="text-xs text-gray-500">Separate entry for Add Stock &amp; Daily Expense with Rate/Unit, Edit, Delete &amp; Daily/Monthly/Yearly views.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 no-print">
+                <button type="button" id="stockModeBtn" onclick="setStockExpenseMode('stock')" class="px-4 py-2 rounded-xl text-xs font-bold bg-biryani-gold text-white shadow transition">+ Add Stock</button>
+                <button type="button" id="expenseModeBtn" onclick="setStockExpenseMode('expense')" class="px-4 py-2 rounded-xl text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200 transition">+ Daily Expense</button>
+                <button type="button" onclick="printSingleSectionReport('stock')" class="px-4 py-2 bg-biryani-red hover:bg-biryani-dark text-white rounded-xl text-xs font-bold shadow transition">Print Sheet</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+              <div class="bg-amber-50 border border-amber-200 rounded-xl p-3">
+                <span class="block text-[10px] font-bold uppercase text-amber-800">Total Stock Added (Filtered)</span>
+                <span id="summaryStockTotal" class="text-xl font-extrabold text-amber-900">₹0.00</span>
+              </div>
+              <div class="bg-red-50 border border-red-200 rounded-xl p-3">
+                <span class="block text-[10px] font-bold uppercase text-red-700">Total Daily Expense (Filtered)</span>
+                <span id="summaryExpenseTotal" class="text-xl font-extrabold text-biryani-red">₹0.00</span>
+              </div>
+              <div class="bg-gray-50 border border-gray-200 rounded-xl p-3">
+                <span class="block text-[10px] font-bold uppercase text-gray-600">Net Combined Outflow</span>
+                <span id="summaryCombinedTotal" class="text-xl font-extrabold text-gray-900">₹0.00</span>
+              </div>
+            </div>
+            <form id="stockForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-amber-50/50 border border-amber-200 rounded-2xl p-4">
+              <input type="hidden" id="editingStockId" />
+              <div class="sm:col-span-2 lg:col-span-4 flex items-center justify-between">
+                <h4 class="text-sm font-bold text-amber-900" id="stockFormTitle">Add Stock Entry</h4>
+                <button type="button" onclick="resetStockForm()" class="text-xs text-gray-500 hover:text-biryani-red underline">Clear</button>
+              </div>
+              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Date</label><input type="date" id="stockDate" min="2027-01-01" value="2027-01-01" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white" /></div>
+              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Item Name</label><select id="stockItemSelect" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-biryani-gold outline-none"></select></div>
+              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Item Quantity</label><input type="number" id="stockQty" min="0" step="0.01" value="1" oninput="calcStockLineTotal()" required placeholder="e.g. 5" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-biryani-gold outline-none" /></div>
+              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Unit</label><select id="stockUnit" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-biryani-gold outline-none"><option value="Kg">Kg</option><option value="L">L</option><option value="Pcs">Pcs</option></select></div>
+              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Rate / Unit (₹)</label><div class="flex gap-1.5"><input type="number" id="stockRate" min="0" step="0.01" value="0" oninput="calcStockLineTotal()" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-biryani-gold outline-none" /><button type="button" onclick="calcStockLineTotal()" class="px-2.5 py-2 bg-biryani-gold hover:bg-amber-700 text-white rounded-xl text-[11px] font-bold whitespace-nowrap">Rate/Unit</button></div></div>
+              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Credit / Stock Value (₹)</label><input type="number" id="stockCredit" min="0" step="0.01" value="0" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white font-semibold text-emerald-700 focus:ring-2 focus:ring-emerald-500 outline-none" /></div>
+              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Debit / Paid (₹)</label><input type="number" id="stockDebit" min="0" step="0.01" value="0" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white font-semibold text-red-700 focus:ring-2 focus:ring-red-500 outline-none" /></div>
+              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Remarks</label><input type="text" id="stockRemarks" placeholder="Optional note" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white" /></div>
+              <div class="sm:col-span-2 lg:col-span-4 flex justify-end gap-2 pt-1">
+                <button type="button" onclick="resetStockForm()" class="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-xl text-xs font-bold hover:bg-gray-50">Cancel</button>
+                <button type="submit" id="stockSubmitBtn" class="px-5 py-2 bg-biryani-gold hover:bg-amber-700 text-white rounded-xl text-sm font-bold shadow transition">Save Stock Entry</button>
+              </div>
+            </form>
+            <form id="expenseForm" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-red-50/50 border border-red-200 rounded-2xl p-4">
+              <input type="hidden" id="editingExpenseId" />
+              <div class="sm:col-span-2 lg:col-span-4 flex items-center justify-between">
+                <h4 class="text-sm font-bold text-biryani-red" id="expenseFormTitle">Add Daily Expense Entry</h4>
+                <button type="button" onclick="resetExpenseForm()" class="text-xs text-gray-500 hover:text-biryani-red underline">Clear</button>
+              </div>
+              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Date</label><input type="date" id="expenseDate" min="2027-01-01" value="2027-01-01" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white" /></div>
+              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Expense Title / Category *</label><input type="text" id="expenseTitle" required placeholder="e.g. Gas Cylinder, Staff Tea, Transport" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-biryani-red outline-none" /></div>
+              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Quantity</label><input type="number" id="expenseQty" min="0" step="0.01" value="1" oninput="calcExpenseLineTotal()" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white" /></div>
+              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Unit</label><select id="expenseUnit" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white"><option value="Pcs">Pcs</option><option value="Kg">Kg</option><option value="L">L</option></select></div>
+              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Rate / Unit (₹)</label><div class="flex gap-1.5"><input type="number" id="expenseRate" min="0" step="0.01" value="0" oninput="calcExpenseLineTotal()" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white" /><button type="button" onclick="calcExpenseLineTotal()" class="px-2.5 py-2 bg-biryani-red hover:bg-biryani-dark text-white rounded-xl text-[11px] font-bold whitespace-nowrap">Rate/Unit</button></div></div>
+              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Total Expense Amount (₹) *</label><input type="number" id="expenseAmount" min="0" step="0.01" value="0" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white font-bold text-biryani-red focus:ring-2 focus:ring-biryani-red outline-none" /></div>
+              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Payment Mode</label><select id="expenseMode" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white"><option value="Cash">Cash</option><option value="UPI/Online">UPI / Online</option><option value="Bank">Bank</option></select></div>
+              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Remarks</label><input type="text" id="expenseRemarks" placeholder="Optional note" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white" /></div>
+              <div class="sm:col-span-2 lg:col-span-4 flex justify-end gap-2 pt-1">
+                <button type="button" onclick="resetExpenseForm()" class="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-xl text-xs font-bold hover:bg-gray-50">Cancel</button>
+                <button type="submit" id="expenseSubmitBtn" class="px-5 py-2 bg-biryani-red hover:bg-biryani-dark text-white rounded-xl text-sm font-bold shadow transition">Save Daily Expense</button>
+              </div>
+            </form>
+          </div>
+          <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-bold uppercase text-gray-500 mr-1">View Period:</span>
+              <button type="button" data-period="all" onclick="setStockExpensePeriod('all')" class="se-period-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-900 text-white">All</button>
+              <button type="button" data-period="daily" onclick="setStockExpensePeriod('daily')" class="se-period-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200">Daily</button>
+              <button type="button" data-period="monthly" onclick="setStockExpensePeriod('monthly')" class="se-period-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200">Monthly</button>
+              <button type="button" data-period="yearly" onclick="setStockExpensePeriod('yearly')" class="se-period-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200">Yearly</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="text-xs font-semibold text-gray-600">Reference Date:</label>
+              <input type="date" id="stockFilterDate" min="2027-01-01" value="2027-01-01" onchange="renderAll()" class="px-3 py-1.5 border border-gray-300 rounded-lg text-xs bg-white" />
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-3 border-b border-gray-200 flex items-center justify-between bg-amber-50/40">
+              <h4 class="font-bold text-gray-900 text-sm">Add Stock Transactions</h4>
+              <span class="text-xs font-semibold text-amber-800" id="stockCountBadge">0 entries</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-gray-50 text-xs uppercase text-gray-600 border-b border-gray-200">
+                  <tr><th class="px-4 py-2.5">Date</th><th class="px-4 py-2.5">Item</th><th class="px-4 py-2.5">Qty / Unit / Rate</th><th class="px-4 py-2.5 text-right">Credit (₹)</th><th class="px-4 py-2.5 text-right">Debit (₹)</th><th class="px-4 py-2.5">By</th><th class="px-4 py-2.5 text-center no-print">Actions</th></tr>
+                </thead>
+                <tbody id="stockTableBody" class="divide-y divide-gray-100"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-3 border-b border-gray-200 flex items-center justify-between bg-red-50/40">
+              <h4 class="font-bold text-gray-900 text-sm">Daily Expense Transactions</h4>
+              <span class="text-xs font-semibold text-biryani-red" id="expenseCountBadge">0 entries</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-gray-50 text-xs uppercase text-gray-600 border-b border-gray-200">
+                  <tr><th class="px-4 py-2.5">Date</th><th class="px-4 py-2.5">Expense Title</th><th class="px-4 py-2.5">Qty / Unit / Rate</th><th class="px-4 py-2.5">Mode</th><th class="px-4 py-2.5 text-right">Amount (₹)</th><th class="px-4 py-2.5">By</th><th class="px-4 py-2.5 text-center no-print">Actions</th></tr>
+                </thead>
+                <tbody id="expenseTableBody" class="divide-y divide-gray-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: SUPPLIER & PARTNER LEDGER -->
+        <section id="tab-ledgers" class="tab-section hidden space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div><h3 class="text-lg font-bold text-gray-900">Supplier Ledger</h3><p id="supplierSummaryDisplay" class="text-xs font-extrabold text-biryani-red mt-0.5">Total Supplier Due: ₹0.00</p></div>
+                <button type="button" onclick="printSingleSectionReport('supplier')" class="px-3 py-1.5 bg-biryani-red hover:bg-biryani-dark text-white rounded-xl text-xs font-bold shadow no-print">Print Supplier</button>
+              </div>
+              <form id="supplierForm" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input type="hidden" id="editingSupplierTxId" />
+                <div><label class="block text-xs font-semibold text-gray-600 mb-1">Date</label><input type="date" id="supDate" min="2027-01-01" value="2027-01-01" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm" /></div>
+                <div><label class="block text-xs font-semibold text-gray-600 mb-1">Supplier</label><select id="supEntitySelect" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white"></select></div>
+                <div><label class="block text-xs font-semibold text-gray-600 mb-1">Opening (₹)</label><input type="number" id="supOpening" step="0.01" value="0" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm" /></div>
+                <div><label class="block text-xs font-semibold text-gray-600 mb-1">Purchase / Buy (₹)</label><input type="number" id="supBuy" step="0.01" value="0" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm" /></div>
+                <div><label class="block text-xs font-semibold text-gray-600 mb-1">Paid (₹)</label><input type="number" id="supPaid" step="0.01" value="0" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm" /></div>
+                <div class="flex items-end"><button type="submit" class="w-full py-2 bg-gray-900 hover:bg-black text-white rounded-xl text-sm font-bold">Save Supplier Entry</button></div>
+              </form>
+              <div class="overflow-x-auto border border-gray-200 rounded-xl">
+                <table class="w-full text-xs text-left">
+                  <thead class="bg-gray-50 uppercase text-gray-600 border-b border-gray-200"><tr><th class="p-2">Date</th><th class="p-2">Supplier</th><th class="p-2 text-right">Opening</th><th class="p-2 text-right">Buy</th><th class="p-2 text-right">Paid</th><th class="p-2 text-right">Due</th><th class="p-2 text-center no-print">Del</th></tr></thead>
+                  <tbody id="supplierTableBody" class="divide-y divide-gray-100"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div><h3 class="text-lg font-bold text-gray-900">Partner Ledger</h3><p id="partnerSummaryDisplay" class="text-xs font-extrabold text-emerald-700 mt-0.5">Total Net Invest: ₹0.00</p></div>
+                <button type="button" onclick="printSingleSectionReport('partner')" class="px-3 py-1.5 bg-biryani-gold hover:bg-amber-700 text-white rounded-xl text-xs font-bold shadow no-print">Print Partner</button>
+              </div>
+              <form id="partnerForm" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input type="hidden" id="editingPartnerTxId" />
+                <div><label class="block text-xs font-semibold text-gray-600 mb-1">Date</label><input type="date" id="partDate" min="2027-01-01" value="2027-01-01" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm" /></div>
+                <div><label class="block text-xs font-semibold text-gray-600 mb-1">Partner</label><select id="partEntitySelect" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white"></select></div>
+                <div><label class="block text-xs font-semibold text-gray-600 mb-1">Opening (₹)</label><input type="number" id="partOpening" step="0.01" value="0" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm" /></div>
+                <div><label class="block text-xs font-semibold text-gray-600 mb-1">Invest (₹)</label><input type="number" id="partInvest" step="0.01" value="0" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm" /></div>
+                <div><label class="block text-xs font-semibold text-gray-600 mb-1">Withdrawn / Paid (₹)</label><input type="number" id="partPaid" step="0.01" value="0" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm" /></div>
+                <div class="flex items-end"><button type="submit" class="w-full py-2 bg-biryani-gold hover:bg-amber-700 text-white rounded-xl text-sm font-bold">Save Partner Entry</button></div>
+              </form>
+              <div class="overflow-x-auto border border-gray-200 rounded-xl">
+                <table class="w-full text-xs text-left">
+                  <thead class="bg-gray-50 uppercase text-gray-600 border-b border-gray-200"><tr><th class="p-2">Date</th><th class="p-2">Partner</th><th class="p-2 text-right">Opening</th><th class="p-2 text-right">Invest</th><th class="p-2 text-right">Paid</th><th class="p-2 text-right">Net Invest</th><th class="p-2 text-center no-print">Del</th></tr></thead>
+                  <tbody id="partnerTableBody" class="divide-y divide-gray-100"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 6: BANK BALANCE SHEET -->
+        <section id="tab-bank" class="tab-section hidden space-y-6">
+          <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div><h3 class="text-lg font-bold text-gray-900">Bank Balance Sheet</h3><p id="bankSummaryDisplay" class="text-sm font-extrabold text-emerald-700 mt-0.5">Closing Balance: ₹0.00</p></div>
+              <button type="button" onclick="printSingleSectionReport('bank')" class="px-4 py-2 bg-biryani-red hover:bg-biryani-dark text-white rounded-xl text-xs font-bold shadow no-print">Print Bank Sheet</button>
+            </div>
+            <form id="bankForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <input type="hidden" id="editingBankId" />
+              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Date</label><input type="date" id="bankDate" min="2027-01-01" value="2027-01-01" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm" /></div>
+              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Opening (₹)</label><input type="number" id="bankOpening" step="0.01" value="0" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm" /></div>
+              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Credit (₹)</label><input type="number" id="bankCredit" step="0.01" value="0" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm" /></div>
+              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Debit (₹)</label><input type="number" id="bankDebit" step="0.01" value="0" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm" /></div>
+              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Bank Charges (₹)</label><input type="number" id="bankCharges" step="0.01" value="0" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm" /></div>
+              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Live Closing Balance</label><input type="text" id="bankClosingPreview" readonly value="₹0.00" class="w-full px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-xl text-sm font-bold text-emerald-700" /></div>
+              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Remarks</label><input type="text" id="bankRemarks" placeholder="Optional note" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm" /></div>
+              <div class="flex items-end"><button type="submit" class="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold shadow">Save Bank Entry</button></div>
+            </form>
+          </div>
+          <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-gray-50 text-xs uppercase text-gray-600 border-b border-gray-200"><tr><th class="px-4 py-3">Date</th><th class="px-4 py-3 text-right">Opening</th><th class="px-4 py-3 text-right">Credit</th><th class="px-4 py-3 text-right">Debit</th><th class="px-4 py-3 text-right">Charges</th><th class="px-4 py-3 text-right">Closing</th><th class="px-4 py-3">Remarks</th><th class="px-4 py-3 text-center no-print">Del</th></tr></thead>
+              <tbody id="bankTableBody" class="divide-y divide-gray-100"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- TAB 7: PRINT REPORTS CENTER -->
+        <section id="tab-reports" class="tab-section hidden space-y-6">
+          <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 no-print">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+              <div>
+                <label class="block text-xs font-semibold text-gray-600 mb-1">Select Report</label>
+                <select id="reportTypeSelect" onchange="toggleReportPaymentModeFilter(); generateReportPreview();" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white">
+                  <option value="dailySales">Daily Sales / Income Report</option>
+                  <option value="sales">Customer Sales Report</option>
+                  <option value="dues">Customer Dues Report</option>
+                  <option value="stock">Stock &amp; Daily Expense Report</option>
+                  <option value="supplier">Supplier Ledger Report</option>
+                  <option value="partner">Partner Ledger Report</option>
+                  <option value="bank">Bank Balance Sheet Report</option>
+                  <option value="all">All Reports Combined (Complete)</option>
+                </select>
+              </div>
+              <div id="reportPaymentModeWrap">
+                <label class="block text-xs font-semibold text-gray-600 mb-1">Payment Mode</label>
+                <select id="reportPaymentModeSelect" onchange="generateReportPreview()" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white">
+                  <option value="all">All Payment Modes</option>
+                  <option value="Cash in Hand">Cash in Hand</option>
+                  <option value="Upi">Upi</option>
+                  <option value="Zomato">Zomato</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-600 mb-1">From Date (Continuous)</label>
+                <input type="date" id="reportFromDate" min="2027-01-01" value="2027-01-01" onchange="generateReportPreview()" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-600 mb-1">To Date (Open-Ended)</label>
+                <input type="date" id="reportToDate" min="2027-01-01" onchange="generateReportPreview()" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm" />
+              </div>
+              <div class="flex gap-2">
+                <button type="button" onclick="generateReportPreview()" class="flex-1 py-2 bg-gray-800 hover:bg-gray-900 text-white rounded-xl text-sm font-bold shadow">Generate</button>
+                <button type="button" onclick="window.print()" class="flex-1 py-2 bg-biryani-red hover:bg-biryani-dark text-white rounded-xl text-sm font-bold shadow">Print Report</button>
+              </div>
+            </div>
+          </div>
+          <div id="reportPreviewContainer" class="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 overflow-x-auto"></div>
+        </section>
+
+        <!-- TAB 8: MASTER MANAGEMENT -->
+        <section id="tab-master" class="tab-section hidden space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 space-y-4">
+              <h3 class="text-lg font-bold text-gray-900">Menu Items Master</h3>
+              <form onsubmit="addMenuItem(event)" class="flex gap-2">
+                <input type="text" id="newMenuName" required placeholder="Item name" class="flex-1 px-3 py-2 border border-gray-300 rounded-xl text-sm" />
+                <input type="number" id="newMenuPrice" required min="1" placeholder="Price ₹" class="w-28 px-3 py-2 border border-gray-300 rounded-xl text-sm" />
+                <button type="submit" class="px-4 py-2 bg-biryani-red text-white rounded-xl text-sm font-bold">Add</button>
+              </form>
+              <div id="masterMenuList" class="divide-y divide-gray-100 max-h-72 overflow-y-auto"></div>
+            </div>
+            <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 space-y-4">
+              <h3 class="text-lg font-bold text-gray-900">Suppliers &amp; Partners Master</h3>
+              <div class="flex gap-2">
+                <input type="text" id="newSupplierName" placeholder="Add supplier name" class="flex-1 px-3 py-2 border border-gray-300 rounded-xl text-sm" />
+                <button type="button" onclick="addMasterEntity('suppliers','newSupplierName')" class="px-4 py-2 bg-gray-800 text-white rounded-xl text-sm font-bold">Add</button>
+              </div>
+              <div id="masterSupplierList" class="flex flex-wrap gap-2"></div>
+              <div class="flex gap-2 pt-3 border-t border-gray-100">
+                <input type="text" id="newPartnerName" placeholder="Add partner name" class="flex-1 px-3 py-2 border border-gray-300 rounded-xl text-sm" />
+                <button type="button" onclick="addMasterEntity('partners','newPartnerName')" class="px-4 py-2 bg-biryani-gold text-white rounded-xl text-sm font-bold">Add</button>
+              </div>
+              <div id="masterPartnerList" class="flex flex-wrap gap-2"></div>
+            </div>
+            <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 space-y-4 lg:col-span-2">
+              <h3 class="text-lg font-bold text-gray-900">Stock &amp; Expense Items Master</h3>
+              <form onsubmit="addStockItemMaster(event)" class="flex gap-2">
+                <input type="text" id="newStockItemName" required placeholder="Add stock item name (e.g. CHICKEN (1))" class="flex-1 px-3 py-2 border border-gray-300 rounded-xl text-sm" />
+                <button type="submit" class="px-5 py-2 bg-biryani-gold hover:bg-amber-700 text-white rounded-xl text-sm font-bold">Add Stock Item</button>
+              </form>
+              <div id="masterStockItemList" class="flex flex-wrap gap-2 max-h-60 overflow-y-auto pt-1"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 9: CLOUD SYNC, LOGO & PIN -->
+        <section id="tab-settings" class="tab-section hidden space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-gray-900">Brand Logo</h3>
+                <span id="logoSourceBadge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">Default SVG Logo</span>
+              </div>
+              <div class="flex items-center gap-4">
+                <div id="settingsLogoPreview" class="w-24 h-24 rounded-2xl border border-gray-200 bg-biryani-cream p-2 flex items-center justify-center overflow-hidden"></div>
+                <div class="space-y-2">
+                  <input type="file" id="logoUploadInput" accept="image/*" class="hidden" onchange="handleLogoUpload(event)" />
+                  <button type="button" onclick="openLogoUploadPicker()" class="block px-4 py-2 bg-biryani-gold hover:bg-amber-700 text-white rounded-xl text-xs font-bold shadow">Upload Custom Logo</button>
+                  <button type="button" onclick="resetCustomLogo()" class="block px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold">Reset to Default</button>
+                </div>
+              </div>
+            </div>
+            <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 space-y-4">
+              <h3 class="text-lg font-bold text-gray-900">Change Profile Password / PIN</h3>
+              <form id="changePinForm" onsubmit="handleChangePin(event)" class="space-y-3">
+                <div>
+                  <label class="block text-xs font-semibold text-gray-600 mb-1">Select Profile</label>
+                  <select id="pinProfileSelect" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white font-semibold">
+                    <option value="Admin">Admin</option>
+                    <option value="Arindam">Arindam</option>
+                    <option value="Jhantu">Jhantu</option>
+                    <option value="Subho">Subho</option>
+                    <option value="Bani">Bani</option>
+                    <option value="Manager">Manager</option>
+                  </select>
+                </div>
+                <input type="password" id="currentPinInput" required inputmode="numeric" placeholder="Current Profile PIN" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm" />
+                <input type="password" id="newPinInput" required inputmode="numeric" placeholder="New PIN (min 4 digits)" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm" />
+                <input type="password" id="confirmPinInput" required inputmode="numeric" placeholder="Confirm New PIN" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm" />
+                <button type="submit" class="px-5 py-2 bg-biryani-red hover:bg-biryani-dark text-white rounded-xl text-sm font-bold shadow">Update Profile PIN</button>
+              </form>
+            </div>
+            <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 space-y-3 lg:col-span-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-lg font-bold text-gray-900">Multi-Mobile Live Cloud Sync</h3>
+                <button type="button" onclick="if(typeof window.pushAppStateToCloud==='function'){window.pushAppStateToCloud(appState);showToast('Synced to cloud!');}else{showToast('Cloud config not connected on this host','info');}" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow">Sync Now</button>
+              </div>
+              <p id="cloudSyncLiveText" class="text-xs font-semibold text-gray-600">Status: Checking cloud connection...</p>
+              <p class="text-xs text-gray-500 leading-relaxed">আপনার GitHub Pages লিংকে একাধিক মোবাইলে লাইভ ডেটা সিঙ্ক করার জন্য নিজের ফ্রি Firebase প্রজেক্টের <code>firebaseConfig</code> অবজেক্টটি <code>index.html</code>-এ বসিয়ে দিন। তাহলে যেকোনো মোবাইলে বিল বা এন্ট্রি করলে সাথে সাথে অন্য সব মোবাইলে আপডেট হয়ে যাবে।</p>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- TAB PIN LOCK MODAL -->
+  <div id="pinLockModal" class="fixed inset-0 bg-black/75 z-[120] hidden flex items-center justify-center p-4 no-print">
+    <div id="pinLockCard" class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 space-y-4 border border-gray-200 relative z-[121]">
+      <div class="flex items-center justify-between border-b border-gray-100 pb-3">
+        <div>
+          <span id="pinLockBadgeLabel" class="text-[11px] font-bold uppercase tracking-wider text-biryani-red">🔒 Protected Section</span>
+          <h4 id="pinLockTargetTitle" class="text-lg font-bold text-gray-900">Unlock Tab</h4>
+        </div>
+        <button type="button" onclick="closePinModal()" class="text-gray-400 hover:text-gray-700 text-2xl font-bold leading-none p-1">×</button>
+      </div>
+      <form id="pinUnlockForm" onsubmit="submitPinUnlock(event)" class="space-y-4">
+        <div>
+          <label id="pinLockInputLabel" class="block text-xs font-semibold text-gray-600 mb-1">Enter Profile PIN</label>
+          <input type="password" id="pinLockInput" inputmode="numeric" autocomplete="off" required placeholder="••••" class="w-full px-4 py-3 border border-gray-300 rounded-xl text-center text-xl font-bold tracking-[0.35em] outline-none focus:ring-2 focus:ring-biryani-red" />
+          <p id="pinLockError" class="text-xs text-red-600 font-semibold mt-1.5 hidden">Wrong PIN for this profile!</p>
+        </div>
+        <label id="pinRememberWrap" class="flex items-center gap-2 text-xs text-gray-600 cursor-pointer select-none">
+          <input type="checkbox" id="pinRememberSession" checked class="rounded border-gray-300 text-biryani-red focus:ring-biryani-red w-4 h-4" />
+          <span>Remember unlock for this session</span>
+        </label>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closePinModal()" class="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-sm font-semibold">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 bg-biryani-red hover:bg-biryani-dark text-white rounded-xl text-sm font-bold shadow">Unlock</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- INVOICE / BILL PRINT MODAL -->
+  <div id="invoiceModal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+    <div id="invoiceModalContent" class="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden relative">
+      <div class="p-6 relative" id="invoicePrintableArea">
+        <div class="absolute inset-0 flex items-center justify-center opacity-[0.09] pointer-events-none" id="invoiceWatermarkSlot"></div>
+        <div class="relative z-10" id="invoiceBodyContent"></div>
+      </div>
+      <div class="bg-gray-50 px-6 py-4 flex justify-end gap-3 border-t border-gray-200 no-print">
+        <button onclick="closeInvoiceModal()" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-xl text-sm font-semibold hover:bg-gray-300">Close</button>
+        <button onclick="printInvoiceModal()" class="px-5 py-2 bg-biryani-red text-white rounded-xl text-sm font-bold hover:bg-biryani-dark shadow">Print / Save PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIRM DELETE MODAL -->
+  <div id="confirmModal" class="fixed inset-0 bg-black/50 z-[90] hidden flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6">
+      <h4 class="text-lg font-bold text-gray-900 mb-2">Confirm Delete</h4>
+      <p id="confirmModalMessage" class="text-sm text-gray-600 mb-6">Are you sure you want to delete this record? This action cannot be undone.</p>
+      <div class="flex justify-end gap-3">
+        <button onclick="closeConfirmModal()" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-sm font-semibold">Cancel</button>
+        <button id="confirmModalYesBtn" class="px-4 py-2 bg-biryani-red hover:bg-biryani-dark text-white rounded-xl text-sm font-bold">Yes, Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PARTIAL PAYMENT MODAL -->
+  <div id="paymentModal" class="fixed inset-0 bg-black/50 z-[90] hidden flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6">
+      <h4 class="text-lg font-bold text-gray-900 mb-1">Record Payment</h4>
+      <p id="paymentModalInfo" class="text-xs text-gray-500 mb-4"></p>
+      <input type="hidden" id="paymentModalBillId" />
+      <label class="block text-xs font-semibold text-gray-600 mb-1">Payment Amount to Add (₹)</label>
+      <input type="number" id="paymentModalAmount" min="0" step="0.01" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm font-bold mb-5 focus:ring-2 focus:ring-emerald-500 outline-none" />
+      <div class="flex justify-end gap-3">
+        <button onclick="closePaymentModal()" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-xl text-sm font-semibold">Cancel</button>
+        <button onclick="submitDuePayment()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold">Save Payment</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PWA INSTALL HELP MODAL -->
+  <div id="pwaHelpModal" class="fixed inset-0 bg-black/60 z-[95] hidden flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-gray-200 pb-3">
+        <h4 class="text-lg font-bold text-biryani-red">Install The Biryani House App</h4>
+        <button type="button" onclick="closePwaHelpModal()" class="text-gray-400 hover:text-gray-700 text-xl font-bold leading-none">×</button>
+      </div>
+      <div class="space-y-3 text-sm text-gray-700">
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
+          <p class="font-bold text-amber-900 mb-1">Android (Chrome)</p>
+          <p class="text-xs">Tap the <strong>three-dot menu (⋮)</strong> at top-right → select <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>
+        </div>
+        <div class="p-3 rounded-xl bg-red-50 border border-red-200">
+          <p class="font-bold text-biryani-red mb-1">iPhone / iPad (Safari)</p>
+          <p class="text-xs">Tap the <strong>Share icon</strong> (box with arrow) → scroll down → tap <strong>Add to Home Screen</strong> → <strong>Add</strong>.</p>
+        </div>
+      </div>
+      <div class="flex justify-end">
+        <button type="button" onclick="closePwaHelpModal()" class="px-4 py-2 bg-gray-900 text-white rounded-xl text-sm font-semibold">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PIN_STORAGE_KEY = 'tbh_protected_pin_sync_v2';
+    const PROFILE_PINS_STORAGE_KEY = 'tbh_profile_pins_v1';
+    const PIN_SESSION_KEY = 'tbh_protected_tabs_unlocked_v1';
+    const DEFAULT_PIN_PLAIN = '2027';
+    const DEFAULT_PROFILE_PINS = {
+      Admin: '2027',
+      Arindam: '1001',
+      Jhantu: '1002',
+      Subho: '1003',
+      Bani: '1004',
+      Manager: '1005'
+    };
+    const OPEN_TABS = new Set(['billing', 'dailySales', 'customerDue', 'stockExpense']);
+    const TAB_TITLES = {
+      dashboard: 'Dashboard',
+      billing: 'New Customer Bill',
+      dailySales: 'Daily Sales / Income',
+      customerDue: 'View Customer Due',
+      stockExpense: 'Stock & Expense Sheet',
+      ledgers: 'Supplier & Partner Ledger',
+      bank: 'Bank Balance Sheet',
+      reports: 'Print Reports Center',
+      master: 'Master Management',
+      settings: 'Cloud Sync & PIN'
+    };
+
+    let pendingProtectedTab = null;
+    let pendingProfileSwitch = null;
+    let sessionUnlockedProtected = false;
+    try { sessionUnlockedProtected = sessionStorage.getItem(PIN_SESSION_KEY) === 'true'; } catch (err) {}
+
+    function syncPinHash(value) {
+      const str = 'TBH_' + String(value || '').trim() + '_2027';
+      let h1 = 0xdeadbeef ^ str.length;
+      let h2 = 0x41c6ce57 ^ str.length;
+      for (let i = 0; i < str.length; i++) {
+        const ch = str.charCodeAt(i);
+        h1 = Math.imul(h1 ^ ch, 2654435761);
+        h2 = Math.imul(h2 ^ ch, 1597334677);
+      }
+      h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+      h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+      return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
+    }
+
+    function getStoredProfileHashes() {
+      try {
+        const raw = localStorage.getItem(PROFILE_PINS_STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (err) {}
+      return {};
+    }
+
+    function ensureDefaultPinHash() {
+      try {
+        const hashes = getStoredProfileHashes();
+        let changed = false;
+        Object.keys(DEFAULT_PROFILE_PINS).forEach(prof => {
+          if (!hashes[prof]) { hashes[prof] = syncPinHash(DEFAULT_PROFILE_PINS[prof]); changed = true; }
+        });
+        if (changed) localStorage.setItem(PROFILE_PINS_STORAGE_KEY, JSON.stringify(hashes));
+        if (!localStorage.getItem(PIN_STORAGE_KEY)) localStorage.setItem(PIN_STORAGE_KEY, hashes.Admin);
+      } catch (err) {}
+    }
+
+    function verifyProfilePin(profileName, entered) {
+      const clean = String(entered || '').trim();
+      const hashes = getStoredProfileHashes();
+      const expectedHash = hashes[profileName];
+      if (!expectedHash) return clean === (DEFAULT_PROFILE_PINS[profileName] || DEFAULT_PIN_PLAIN);
+      return syncPinHash(clean) === expectedHash;
+    }
+
+    function openPinModal(targetTab, profileToSwitch = null) {
+      pendingProtectedTab = targetTab;
+      pendingProfileSwitch = profileToSwitch;
+      toggleSidebar(false);
+      const badgeEl = document.getElementById('pinLockBadgeLabel');
+      const titleEl = document.getElementById('pinLockTargetTitle');
+      const labelEl = document.getElementById('pinLockInputLabel');
+      const errEl = document.getElementById('pinLockError');
+      const inputEl = document.getElementById('pinLockInput');
+      const remWrap = document.getElementById('pinRememberWrap');
+      if (profileToSwitch) {
+        if (badgeEl) badgeEl.textContent = '👤 Profile Security';
+        if (titleEl) titleEl.textContent = `Login as ${profileToSwitch}`;
+        if (labelEl) labelEl.innerHTML = `Enter <strong>${profileToSwitch}</strong>'s unique PIN`;
+        if (remWrap) remWrap.classList.add('hidden');
+      } else {
+        if (badgeEl) badgeEl.textContent = '🔒 Protected Section';
+        if (titleEl) titleEl.textContent = `Unlock ${TAB_TITLES[targetTab] || 'Protected Tab'}`;
+        if (labelEl) labelEl.innerHTML = `Enter <strong>${currentProfile}</strong>'s PIN to unlock`;
+        if (remWrap) remWrap.classList.remove('hidden');
+      }
+      if (errEl) errEl.classList.add('hidden');
+      if (inputEl) inputEl.value = '';
+      const modal = document.getElementById('pinLockModal');
+      if (modal) modal.classList.remove('hidden');
+      if (inputEl) setTimeout(() => { try { inputEl.focus(); } catch (e) {} }, 120);
+    }
+
+    function closePinModal() {
+      const modal = document.getElementById('pinLockModal');
+      if (modal) modal.classList.add('hidden');
+      if (pendingProfileSwitch) {
+        const sel = document.getElementById('profileSelector');
+        if (sel) sel.value = currentProfile;
+      }
+      pendingProtectedTab = null;
+      pendingProfileSwitch = null;
+    }
+
+    function applyActiveProfileChange(newProfile) {
+      currentProfile = newProfile;
+      const sel = document.getElementById('profileSelector');
+      if (sel) sel.value = newProfile;
+      if (newProfile === 'Manager') {
+        sessionUnlockedProtected = false;
+        try { sessionStorage.removeItem(PIN_SESSION_KEY); } catch (err) {}
+        const activeBtn = document.querySelector('#navMenu .nav-btn.bg-biryani-red');
+        const activeTab = activeBtn ? activeBtn.dataset.tab : 'billing';
+        if (isTabProtected(activeTab)) switchTab('billing', true);
+        showToast('Manager mode: Access limited to Billing, Daily Sales, Customer Due & Stock/Expense', 'info');
+      } else {
+        sessionUnlockedProtected = true;
+        try { sessionStorage.setItem(PIN_SESSION_KEY, 'true'); } catch (err) {}
+        showToast(`Logged in as ${newProfile} — All tabs unlocked!`, 'success');
+      }
+      syncPinProfileSelectUI();
+      syncLockBadgesUI();
+    }
+
+    function syncPinProfileSelectUI() {
+      const sel = document.getElementById('pinProfileSelect');
+      if (!sel) return;
+      const allProfiles = ['Admin', 'Arindam', 'Jhantu', 'Subho', 'Bani', 'Manager'];
+      const visibleProfiles = isAdminProfile() ? allProfiles : [currentProfile];
+      sel.innerHTML = visibleProfiles.map(p => `<option value="${p}">${p}</option>`).join('');
+      sel.value = isAdminProfile() ? (sel.value || 'Admin') : currentProfile;
+      sel.disabled = !isAdminProfile();
+    }
+
+    function submitPinUnlock(event) {
+      if (event) event.preventDefault();
+      const inputEl = document.getElementById('pinLockInput');
+      const errEl = document.getElementById('pinLockError');
+      const cardEl = document.getElementById('pinLockCard');
+      const rememberEl = document.getElementById('pinRememberSession');
+      const entered = (inputEl ? inputEl.value : '').trim();
+      ensureDefaultPinHash();
+      const targetProfile = pendingProfileSwitch || currentProfile || 'Admin';
+      if (!verifyProfilePin(targetProfile, entered)) {
+        if (errEl) { errEl.textContent = `Wrong PIN for ${targetProfile}!`; errEl.classList.remove('hidden'); }
+        if (cardEl) { cardEl.classList.remove('pin-shake'); void cardEl.offsetWidth; cardEl.classList.add('pin-shake'); }
+        return;
+      }
+      if (pendingProfileSwitch) {
+        const chosenProfile = pendingProfileSwitch;
+        pendingProfileSwitch = null;
+        pendingProtectedTab = null;
+        document.getElementById('pinLockModal').classList.add('hidden');
+        applyActiveProfileChange(chosenProfile);
+        return;
+      }
+      sessionUnlockedProtected = true;
+      if (rememberEl && rememberEl.checked) { try { sessionStorage.setItem(PIN_SESSION_KEY, 'true'); } catch (err) {} }
+      const targetTab = pendingProtectedTab || 'dashboard';
+      closePinModal();
+      syncLockBadgesUI();
+      switchTab(targetTab, true);
+      showToast(`Unlocked ${TAB_TITLES[targetTab] || 'section'}!`, 'success');
+    }
+
+    function lockProtectedTabs() {
+      sessionUnlockedProtected = false;
+      try { sessionStorage.removeItem(PIN_SESSION_KEY); } catch (err) {}
+      syncLockBadgesUI();
+      const activeBtn = document.querySelector('#navMenu .nav-btn.bg-biryani-red');
+      const activeTab = activeBtn ? activeBtn.dataset.tab : 'billing';
+      if (isTabProtected(activeTab)) switchTab('billing', true);
+      showToast('Protected tabs locked', 'info');
+    }
+
+    function handleChangePin(e) {
+      e.preventDefault();
+      ensureDefaultPinHash();
+      const selectedProfile = isAdminProfile() ? (document.getElementById('pinProfileSelect')?.value || 'Admin') : currentProfile;
+      const currentPin = (document.getElementById('currentPinInput').value || '').trim();
+      const newPin = (document.getElementById('newPinInput').value || '').trim();
+      const confirmPin = (document.getElementById('confirmPinInput').value || '').trim();
+      if (!isAdminProfile() && selectedProfile !== currentProfile) { showToast('Only Admin can change other profiles PIN', 'error'); return; }
+      if (!verifyProfilePin(selectedProfile, currentPin)) { showToast(`Current PIN for ${selectedProfile} is incorrect`, 'error'); return; }
+      if (newPin.length < 4 || newPin !== confirmPin) { showToast('New PINs must match (min 4 digits)', 'error'); return; }
+      try {
+        const hashes = getStoredProfileHashes();
+        hashes[selectedProfile] = syncPinHash(newPin);
+        localStorage.setItem(PROFILE_PINS_STORAGE_KEY, JSON.stringify(hashes));
+        if (selectedProfile === 'Admin') localStorage.setItem(PIN_STORAGE_KEY, hashes.Admin);
+      } catch (err) {}
+      document.getElementById('changePinForm').reset();
+      showToast(`${selectedProfile}'s PIN updated successfully!`);
+    }
+
+    const CUSTOM_LOGO_STORAGE_KEY = 'tbh_custom_logo_data_url_v1';
+    const DEFAULT_BRAND_LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" class="w-full h-full"><circle cx="60" cy="60" r="56" fill="#B91C1C"/><circle cx="60" cy="60" r="46" fill="#FFFBEB"/><path d="M30 64 C30 90, 90 90, 90 64 Z" fill="#D97706"/><path d="M36 62 Q60 46 84 62 Z" fill="#92400E"/><text x="60" y="96" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="11" fill="#7F1D1D">BIRYANI</text></svg>`;
+    function getActiveLogoDataUrl() { try { return localStorage.getItem(CUSTOM_LOGO_STORAGE_KEY) || ''; } catch (err) { return ''; } }
+    function getActiveLogoMarkup() { const u = getActiveLogoDataUrl(); return u ? `<img src="${u}" alt="THE BIRYANI HOUSE Logo" class="w-full h-full object-contain" />` : DEFAULT_BRAND_LOGO_SVG; }
+    function applyLogoEverywhere() {
+      const customUrl = getActiveLogoDataUrl();
+      const markup = getActiveLogoMarkup();
+      ['sidebarLogoSlot', 'welcomeLogoSlot', 'printHeaderLogoSlot', 'settingsLogoPreview', 'globalPrintWatermark', 'invoiceWatermarkSlot'].forEach(id => {
+        const el = document.getElementById(id); if (el) el.innerHTML = markup;
+      });
+      const badge = document.getElementById('logoSourceBadge');
+      if (badge) {
+        badge.textContent = customUrl ? 'Custom Uploaded Logo' : 'Default SVG Logo';
+        badge.className = customUrl
+          ? 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200'
+          : 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200';
+      }
+    }
+    function openLogoUploadPicker() { const input = document.getElementById('logoUploadInput'); if (input) { input.value = ''; input.click(); } }
+    function handleLogoUpload(event) {
+      const file = event?.target?.files?.[0]; if (!file || !file.type?.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 400; let w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+          if (w > maxDim || h > maxDim) { if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; } else { w = Math.round((w * maxDim) / h); h = maxDim; } }
+          const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          try { localStorage.setItem(CUSTOM_LOGO_STORAGE_KEY, canvas.toDataURL('image/jpeg', 0.85)); applyLogoEverywhere(); showToast('Logo updated!'); } catch (err) { showToast('Storage limit reached', 'error'); }
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+    function resetCustomLogo() { try { localStorage.removeItem(CUSTOM_LOGO_STORAGE_KEY); } catch (err) {} applyLogoEverywhere(); showToast('Reset to default logo', 'info'); }
+
+    let welcomeSlideIndex = 0, welcomeSlideTimer = null, welcomeAutoDismissTimer = null, idleSlideshowTimer = null;
+    const IDLE_SLIDESHOW_MS = 20000;
+    function showWelcomeSlide(index) {
+      welcomeSlideIndex = ((index % 3) + 3) % 3;
+      [0, 1, 2].forEach(i => {
+        const slide = document.getElementById(`welcomeSlide${i + 1}`);
+        const dot = document.getElementById(`welcomeDot${i}`);
+        if (slide) {
+          if (i === welcomeSlideIndex) { slide.classList.remove('hidden'); slide.classList.add('flex'); slide.classList.remove('welcome-bounce-in'); void slide.offsetWidth; slide.classList.add('welcome-bounce-in'); }
+          else { slide.classList.add('hidden'); slide.classList.remove('flex'); }
+        }
+        if (dot) dot.className = i === welcomeSlideIndex ? 'w-7 h-2.5 rounded-full bg-amber-400 transition-all' : 'w-2.5 h-2.5 rounded-full bg-white/35 transition-all';
+      });
+    }
+    function startWelcomeSlideshow() {
+      const overlay = document.getElementById('welcomeSlideshowOverlay'); if (!overlay) return;
+      applyLogoEverywhere(); overlay.classList.remove('hidden', 'opacity-0'); showWelcomeSlide(0);
+      clearInterval(welcomeSlideTimer); clearTimeout(welcomeAutoDismissTimer);
+      welcomeSlideTimer = setInterval(() => { if (welcomeSlideIndex < 2) showWelcomeSlide(welcomeSlideIndex + 1); }, 3200);
+      welcomeAutoDismissTimer = setTimeout(() => dismissWelcomeSlideshow(), 10600);
+    }
+    function dismissWelcomeSlideshow() {
+      clearInterval(welcomeSlideTimer); clearTimeout(welcomeAutoDismissTimer);
+      const overlay = document.getElementById('welcomeSlideshowOverlay'); if (!overlay || overlay.classList.contains('hidden')) return;
+      overlay.classList.add('opacity-0');
+      setTimeout(() => { overlay.classList.add('hidden'); resetIdleSlideshowTimer(); }, 450);
+    }
+    function resetIdleSlideshowTimer() {
+      clearTimeout(idleSlideshowTimer);
+      idleSlideshowTimer = setTimeout(() => {
+        const overlay = document.getElementById('welcomeSlideshowOverlay');
+        const anyModalOpen = ['pinLockModal', 'confirmModal', 'paymentModal', 'invoiceModal'].some(id => { const m = document.getElementById(id); return m && !m.classList.contains('hidden'); });
+        if (overlay && overlay.classList.contains('hidden') && !anyModalOpen) startWelcomeSlideshow();
+        else resetIdleSlideshowTimer();
+      }, IDLE_SLIDESHOW_MS);
+    }
+    ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(evt => window.addEventListener(evt, resetIdleSlideshowTimer, { passive: true }));
+
+    function toggleSidebar(open) {
+      const s = document.getElementById('sidebar'), b = document.getElementById('sidebarBackdrop');
+      if (!s || !b) return;
+      if (open) { s.classList.remove('-translate-x-full'); b.classList.remove('hidden'); }
+      else { s.classList.add('-translate-x-full'); b.classList.add('hidden'); }
+    }
+    function isTabProtected(tabName) { return !OPEN_TABS.has(tabName); }
+    function isManagerRestricted() { return currentProfile === 'Manager'; }
+    function isAdminProfile() { return currentProfile === 'Admin'; }
+    function requireAdminForEditDelete(actionLabel = 'edit or delete data') {
+      if (!isAdminProfile()) { showToast(`Only Admin can ${actionLabel}! (Active: ${currentProfile})`, 'error'); return false; }
+      return true;
+    }
+    function syncAdminEditDeleteUI() {
+      const can = isAdminProfile();
+      document.querySelectorAll('.admin-edit-delete-btn').forEach(btn => btn.classList.toggle('hidden', !can));
+    }
+    function formatDateDDMMYYYY(dateStr) {
+      if (!dateStr) return '';
+      const p = String(dateStr).split('-');
+      return (p.length === 3 && p[0].length === 4) ? `${p[2]}-${p[1]}-${p[0]}` : String(dateStr);
+    }
+    function formatPrintDateRange(fromDate, toDate) {
+      return `Print Period: From ${fromDate ? formatDateDDMMYYYY(fromDate) : '01-01-2027'} to ${toDate ? formatDateDDMMYYYY(toDate) : 'Present / Open-Ended'}`;
+    }
+    function updatePrintDateRange(fromDate = '2027-01-01', toDate = '', label = '') {
+      const rangeText = formatPrintDateRange(fromDate, toDate);
+      const el = document.getElementById('printDateRangeText'); if (el) el.textContent = label ? `${label} • ${rangeText}` : rangeText;
+      const subEl = document.getElementById('printSubtitle'); if (subEl) subEl.textContent = label ? `${label} • ${rangeText}` : `When Life Needs Flavour • ${rangeText}`;
+    }
+    function syncLockBadgesUI() {
+      const lockHeaderBtn = document.getElementById('lockTabsHeaderBtn');
+      if (lockHeaderBtn) lockHeaderBtn.classList.toggle('hidden', !sessionUnlockedProtected || isManagerRestricted());
+      document.querySelectorAll('#navMenu .nav-btn, #mobileTabStrip .mobile-tab-btn').forEach(btn => {
+        const tab = btn.dataset.tab, badge = btn.querySelector('.tab-lock-badge'); if (!badge) return;
+        if (!isTabProtected(tab)) badge.classList.add('hidden');
+        else if (isManagerRestricted()) { badge.classList.remove('hidden'); badge.textContent = '🚫'; }
+        else { badge.classList.remove('hidden'); badge.textContent = sessionUnlockedProtected ? '🔓' : '🔒'; }
+      });
+    }
+    function applyContinuousDateDefaults() {
+      document.querySelectorAll('input[type="date"]').forEach(input => { input.removeAttribute('max'); input.setAttribute('min', '2027-01-01'); });
+      ['billDate', 'stockDate', 'supDate', 'partDate', 'bankDate', 'reportFromDate'].forEach(id => {
+        const el = document.getElementById(id); if (el && (!el.value || el.value < '2027-01-01')) el.value = '2027-01-01';
+      });
+    }
+    function switchTab(tabName, bypassLock = false) {
+      if (isManagerRestricted() && isTabProtected(tabName)) { showToast('Manager profile can only access Billing, Daily Sales, Customer Due & Stock/Expense', 'error'); return; }
+      if (!bypassLock && isTabProtected(tabName) && !sessionUnlockedProtected) { openPinModal(tabName); return; }
+      document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+      const targetSec = document.getElementById(`tab-${tabName}`); if (targetSec) targetSec.classList.remove('hidden');
+      document.querySelectorAll('#navMenu .nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.classList.toggle('bg-biryani-red', active); btn.classList.toggle('text-white', active); btn.classList.toggle('shadow-md', active); btn.classList.toggle('text-gray-300', !active);
+      });
+      document.querySelectorAll('#mobileTabStrip .mobile-tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.classList.toggle('bg-biryani-red', active); btn.classList.toggle('text-white', active); btn.classList.toggle('shadow-sm', active); btn.classList.toggle('bg-gray-800', !active); btn.classList.toggle('text-gray-200', !active);
+      });
+      const titleEl = document.getElementById('pageTitle'); if (titleEl) titleEl.textContent = TAB_TITLES[tabName] || 'The Biryani House';
+      if (tabName === 'reports') generateReportPreview();
+      syncAdminEditDeleteUI(); toggleSidebar(false);
+    }
+
+    let currentProfile = 'Admin', deleteCallback = null, deferredInstallPrompt = null;
+    const DEFAULT_STATE = {
+      bills: [], dailySalesEntries: [], stockEntries: [], expenseEntries: [],
+      supplierTxs: [], partnerTxs: [], bankTxs: [], activityLog: [],
+      suppliers: ['Krishnanagar Meat Shop', 'Spice Wholesale', 'Local Rice Trader'],
+      partners: ['Arindam', 'Jhantu', 'Subho', 'Bani'],
+      stockItems: ['CHICKEN (1)', 'CHICKEN (2)', 'MUTTON', 'FIRE WOOD', 'RICE', 'KEORA WATER', 'ROSE WATER', 'ATTAR', 'CHILI POWDER', 'SALT', 'LOBONGO', 'BIRIYANI MASALA', 'REFINED OIL', 'MUSTARD OIL', 'GHEE', 'KHOYA KHEER', 'DOI', 'BUSH COLOUR', 'ATTA', 'JEERA GURA', 'DHONE GURA', 'TOMATO SAUCE', 'CHILI SAUCE', 'KAJU BADAM', 'BADAM', 'SUGAR', 'KASHMIRI CHILI POWDER', 'HALDI', 'POTATO', 'ONION', 'GINGER', 'GARLIC', '750ml CONTAINER'],
+      menuItems: [
+        { name: 'Mutton Biryani', price: 320 }, { name: 'Chicken Biryani', price: 200 },
+        { name: 'Half Chicken Biryani', price: 140 }, { name: 'Potato Biryani', price: 100 },
+        { name: 'Extra Mutton', price: 220 }, { name: 'Extra Chicken', price: 60 },
+        { name: 'Chicken Kosha', price: 80 }, { name: 'Water Bottle (1L)', price: 20 },
+        { name: 'Cold Drinks', price: 40 }
+      ]
+    };
+
+    let appState = (() => {
+      try { const raw = localStorage.getItem('tbh_app_state_v1'); return raw ? { ...DEFAULT_STATE, ...JSON.parse(raw) } : { ...DEFAULT_STATE }; }
+      catch (err) { return { ...DEFAULT_STATE }; }
+    })();
+
+    function uid() { return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7); }
+    function showToast(message, type = 'success') {
+      const c = document.getElementById('toastContainer'); if (!c) return;
+      const el = document.createElement('div');
+      el.className = `px-4 py-2.5 rounded-xl text-xs font-bold shadow-lg transition-opacity duration-300 ${{ success: 'bg-emerald-600 text-white', error: 'bg-red-600 text-white', info: 'bg-gray-900 text-amber-200' }[type] || 'bg-emerald-600 text-white'}`;
+      el.textContent = message; c.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2600);
+    }
+
+    function setupPwaManifestAndIcons() {
+      try {
+        const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="36" fill="#B91C1C"/><circle cx="96" cy="108" r="50" fill="#FFFBEB"/><path d="M56 108 C56 146, 136 146, 136 108 Z" fill="#D97706"/><text x="96" y="168" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="18" fill="#FFFBEB">TBH</text></svg>`;
+        const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+        const appleLink = document.getElementById('appleTouchIconLink'); if (appleLink) appleLink.setAttribute('href', iconUrl);
+        const manifestLink = document.getElementById('pwaManifestLink');
+        if (manifestLink) manifestLink.setAttribute('href', 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify({ name: 'The Biryani House - Cloud POS & Accounts', short_name: 'Biryani House', start_url: '.', display: 'standalone', background_color: '#FFFBEB', theme_color: '#B91C1C', icons: [{ src: iconUrl, sizes: '192x192', type: 'image/svg+xml' }] })));
+      } catch (err) {}
+    }
+
+    function registerInlineServiceWorker() {
+      if (!('serviceWorker' in navigator)) return;
+      try {
+        const swCode = `self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(fetch(e.request).catch(()=>new Response('Offline',{status:503})));});`;
+        navigator.serviceWorker.register(URL.createObjectURL(new Blob([swCode], { type: 'application/javascript' }))).catch(() => {});
+      } catch (err) {}
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstallPrompt = e; });
+    function triggerInstallApp() {
+      if (deferredInstallPrompt) { deferredInstallPrompt.prompt(); deferredInstallPrompt.userChoice.finally(() => { deferredInstallPrompt = null; }); }
+      else document.getElementById('pwaHelpModal')?.classList.remove('hidden');
+    }
+    function closePwaHelpModal() { document.getElementById('pwaHelpModal')?.classList.add('hidden'); }
+    function updateOnlineStatus() {
+      const online = navigator.onLine;
+      const dot = document.getElementById('syncDot'), text = document.getElementById('syncText'), badge = document.getElementById('syncStatusBadge');
+      if (dot) dot.className = `w-2.5 h-2.5 rounded-full ${online ? 'bg-emerald-500' : 'bg-amber-500'}`;
+      if (text) text.textContent = online ? 'Online - Ready to Sync' : 'Offline - Will Sync';
+      if (badge) badge.className = `inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${online ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-amber-100 text-amber-800 border-amber-200'}`;
+    }
+    window.addEventListener('online', updateOnlineStatus);
+    window.addEventListener('offline', updateOnlineStatus);
+
+    function saveState(logMessage = '') {
+      if (logMessage) {
+        appState.activityLog.unshift({ id: uid(), time: new Date().toLocaleString(), by: currentProfile, message: logMessage });
+        appState.activityLog = appState.activityLog.slice(0, 50);
+      }
+      try { localStorage.setItem('tbh_app_state_v1', JSON.stringify(appState)); } catch (err) { showToast('Local storage limit reached', 'error'); }
+      if (typeof window.pushAppStateToCloud === 'function') window.pushAppStateToCloud(appState);
+      renderAll();
+    }
+
+    function addBillItemRow() {
+      const container = document.getElementById('billItemsContainer'); if (!container) return;
+      const row = document.createElement('div'); row.className = 'grid grid-cols-12 gap-2 items-center bill-item-row';
+      const options = (appState.menuItems || []).map(m => `<option value="${m.name}" data-price="${m.price}">${m.name} (₹${m.price})</option>`).join('');
+      row.innerHTML = `<select onchange="recalcBillTotals()" class="col-span-6 px-2.5 py-2 border border-gray-300 rounded-lg text-xs bg-white bill-item-select">${options}</select><input type="number" min="1" value="1" oninput="recalcBillTotals()" class="col-span-3 px-2.5 py-2 border border-gray-300 rounded-lg text-xs bill-item-qty" /><button type="button" onclick="this.parentElement.remove(); recalcBillTotals();" class="col-span-3 py-2 bg-red-50 hover:bg-red-100 text-red-700 rounded-lg text-xs font-bold">Remove</button>`;
+      container.appendChild(row); recalcBillTotals();
+    }
+
+    function recalcBillTotals() {
+      let subtotal = 0;
+      document.querySelectorAll('#billItemsContainer .bill-item-row').forEach(row => {
+        const sel = row.querySelector('.bill-item-select'), qty = Number(row.querySelector('.bill-item-qty')?.value || 0);
+        subtotal += Number(sel?.selectedOptions?.[0]?.dataset?.price || 0) * qty;
+      });
+      const discount = Number(document.getElementById('billDiscount')?.value || 0);
+      const grandTotal = Math.max(0, subtotal - discount);
+      const paid = Number(document.getElementById('billPaidAmount')?.value || 0);
+      const due = Math.max(0, grandTotal - paid);
+      if (document.getElementById('billSubtotalDisplay')) document.getElementById('billSubtotalDisplay').value = `₹${subtotal.toFixed(2)}`;
+      if (document.getElementById('billGrandTotalDisplay')) document.getElementById('billGrandTotalDisplay').textContent = `₹${grandTotal.toFixed(2)}`;
+      if (document.getElementById('billDueDisplay')) document.getElementById('billDueDisplay').textContent = `₹${due.toFixed(2)}`;
+      return { subtotal, discount, grandTotal, paid, due };
+    }
+
+    function resetBillForm() {
+      document.getElementById('billForm')?.reset();
+      document.getElementById('editingBillId').value = '';
+      document.getElementById('billFormTitle').textContent = 'Create New Customer Bill';
+      const c = document.getElementById('billItemsContainer'); if (c) c.innerHTML = '';
+      applyContinuousDateDefaults(); addBillItemRow(); recalcBillTotals();
+    }
+
+    function saveBillRecord(andPrint = false) {
+      const name = (document.getElementById('billCustomerName')?.value || '').trim();
+      const phone = (document.getElementById('billCustomerPhone')?.value || '').trim();
+      if (!name || !phone) { showToast('Please enter Customer Name and Phone Number', 'error'); return; }
+      const items = [];
+      document.querySelectorAll('#billItemsContainer .bill-item-row').forEach(row => {
+        const sel = row.querySelector('.bill-item-select'), qty = Number(row.querySelector('.bill-item-qty')?.value || 0);
+        if (sel && qty > 0) { const price = Number(sel.selectedOptions[0]?.dataset?.price || 0); items.push({ name: sel.value, qty, price, amount: qty * price }); }
+      });
+      if (!items.length) { showToast('Please add at least one item to the bill', 'error'); return; }
+      const { subtotal, discount, grandTotal, paid, due } = recalcBillTotals();
+      const editingId = document.getElementById('editingBillId').value;
+      if (editingId && !requireAdminForEditDelete('edit bills')) return;
+      const bill = {
+        id: editingId || uid(),
+        billNo: editingId ? (appState.bills.find(b => b.id === editingId)?.billNo || (appState.bills.length + 1)) : (appState.bills.length + 1),
+        date: document.getElementById('billDate').value || '2027-01-01',
+        dueDate: document.getElementById('billDueDate')?.value || document.getElementById('billDate').value || '2027-01-01',
+        customerName: name, customerPhone: phone,
+        paymentMode: document.getElementById('billPaymentMode').value || 'Cash',
+        items, subtotal, discount, total: grandTotal, paid, due,
+        remarks: (document.getElementById('billRemarks')?.value || '').trim(),
+        by: currentProfile
+      };
+      const idx = appState.bills.findIndex(b => b.id === bill.id);
+      if (idx >= 0) appState.bills[idx] = bill; else appState.bills.unshift(bill);
+      saveState(`${idx >= 0 ? 'Edited' : 'Created'} Bill #${bill.billNo} for ${bill.customerName} (₹${bill.total.toFixed(2)})`);
+      resetBillForm(); showToast(`Bill #${bill.billNo} saved!`);
+      if (andPrint) openInvoiceModal(bill.id);
+    }
+
+    function editBill(billId) {
+      if (!requireAdminForEditDelete('edit bills')) return;
+      const bill = appState.bills.find(b => b.id === billId); if (!bill) return;
+      document.getElementById('editingBillId').value = bill.id;
+      document.getElementById('billFormTitle').textContent = `Edit Customer Bill #${bill.billNo}`;
+      document.getElementById('billDate').value = bill.date;
+      if (document.getElementById('billDueDate')) document.getElementById('billDueDate').value = bill.dueDate || bill.date || '';
+      document.getElementById('billCustomerName').value = bill.customerName;
+      document.getElementById('billCustomerPhone').value = bill.customerPhone;
+      document.getElementById('billPaymentMode').value = bill.paymentMode;
+      document.getElementById('billDiscount').value = bill.discount || 0;
+      document.getElementById('billPaidAmount').value = bill.paid || 0;
+      document.getElementById('billRemarks').value = bill.remarks || '';
+      const c = document.getElementById('billItemsContainer');
+      if (c) {
+        c.innerHTML = '';
+        (bill.items || []).forEach(it => {
+          addBillItemRow(); const lr = c.lastElementChild;
+          if (lr) { lr.querySelector('.bill-item-select').value = it.name; lr.querySelector('.bill-item-qty').value = it.qty; }
+        });
+      }
+      recalcBillTotals(); switchTab('billing', true); document.getElementById('billCustomerName').focus();
+    }
+
+    function closeInvoiceModal() { document.getElementById('invoiceModal').classList.add('hidden'); document.body.classList.remove('printing-invoice'); }
+    function printInvoiceModal() {
+      const billId = document.getElementById('invoiceBodyContent')?.dataset?.billId;
+      const bill = (appState.bills || []).find(b => b.id === billId);
+      updatePrintDateRange(bill?.date || '2027-01-01', bill?.date || '2027-01-01', `Invoice #${bill?.billNo || ''}`);
+      document.body.classList.add('printing-invoice'); window.print();
+      setTimeout(() => document.body.classList.remove('printing-invoice'), 500);
+    }
+    function openConfirmModal(msg, onConfirm) { document.getElementById('confirmModalMessage').textContent = msg; deleteCallback = onConfirm; document.getElementById('confirmModal').classList.remove('hidden'); }
+    function closeConfirmModal() { deleteCallback = null; document.getElementById('confirmModal').classList.add('hidden'); }
+    function openPaymentModal(billId) {
+      const bill = appState.bills.find(b => b.id === billId); if (!bill) return;
+      document.getElementById('paymentModalBillId').value = billId;
+      document.getElementById('paymentModalInfo').textContent = `Bill #${bill.billNo} • ${bill.customerName} • Pending Due: ₹${bill.due.toFixed(2)}`;
+      document.getElementById('paymentModalAmount').value = bill.due.toFixed(2);
+      document.getElementById('paymentModal').classList.remove('hidden');
+    }
+    function closePaymentModal() { document.getElementById('paymentModal').classList.add('hidden'); }
+    function submitDuePayment() {
+      const billId = document.getElementById('paymentModalBillId').value, amt = Number(document.getElementById('paymentModalAmount').value || 0);
+      const bill = appState.bills.find(b => b.id === billId); if (!bill || amt <= 0) return;
+      bill.paid = Math.min(bill.total, bill.paid + amt); bill.due = Math.max(0, bill.total - bill.paid);
+      saveState(`Received ₹${amt.toFixed(2)} for Bill #${bill.billNo} (${bill.customerName})`); closePaymentModal(); showToast('Payment recorded!');
+    }
+    function deleteRecord(collection, id, label) {
+      if (!requireAdminForEditDelete('delete records')) return;
+      openConfirmModal(`Delete ${label}?`, () => { appState[collection] = (appState[collection] || []).filter(x => x.id !== id); saveState(`Deleted ${label}`); showToast(`${label} deleted`, 'info'); });
+    }
+    function addMenuItem(e) {
+      e.preventDefault(); const name = (document.getElementById('newMenuName').value || '').trim(), price = Number(document.getElementById('newMenuPrice').value || 0);
+      if (!name || price <= 0) return; appState.menuItems.push({ name, price });
+      document.getElementById('newMenuName').value = ''; document.getElementById('newMenuPrice').value = '';
+      saveState(`Added menu item: ${name} (₹${price})`); showToast('Menu item added!');
+    }
+    function editMenuItem(index) {
+      if (!requireAdminForEditDelete('edit menu items')) return; const item = appState.menuItems[index]; if (!item) return;
+      const newName = prompt('Edit menu item name:', item.name); if (newName === null || !newName.trim()) return;
+      const newPrice = Number(prompt(`Edit price (₹) for ${newName.trim()}:`, item.price)); if (isNaN(newPrice) || newPrice <= 0) return;
+      appState.menuItems[index] = { name: newName.trim(), price: newPrice }; saveState(`Edited menu item: ${newName.trim()} (₹${newPrice})`);
+    }
+    function deleteMenuItem(index) {
+      if (!requireAdminForEditDelete('delete menu items')) return; const item = appState.menuItems[index]; if (!item) return;
+      openConfirmModal(`Delete menu item "${item.name}"?`, () => { appState.menuItems.splice(index, 1); saveState(`Deleted menu item: ${item.name}`); });
+    }
+    function addMasterEntity(collection, inputId) {
+      const input = document.getElementById(inputId), name = (input ? input.value : '').trim(); if (!name) return;
+      if (!Array.isArray(appState[collection])) appState[collection] = [];
+      if (appState[collection].some(x => x.toLowerCase() === name.toLowerCase())) { showToast('Already exists', 'error'); return; }
+      appState[collection].push(name); if (input) input.value = ''; saveState(`Added ${collection}: ${name}`);
+    }
+    function editMasterEntity(collection, index) {
+      if (!requireAdminForEditDelete('edit master')) return; const list = appState[collection] || [], oldName = list[index]; if (!oldName) return;
+      const updated = prompt('Edit name:', oldName); if (updated === null || !updated.trim()) return;
+      list[index] = updated.trim();
+      (appState[collection === 'suppliers' ? 'supplierTxs' : 'partnerTxs'] || []).forEach(tx => { if (tx.entity === oldName) tx.entity = updated.trim(); });
+      saveState(`Renamed ${oldName} -> ${updated.trim()}`);
+    }
+    function deleteMasterEntity(collection, index) {
+      if (!requireAdminForEditDelete('delete master')) return; const list = appState[collection] || [], name = list[index]; if (!name) return;
+      openConfirmModal(`Delete "${name}"?`, () => { list.splice(index, 1); saveState(`Deleted ${name}`); });
+    }
+
+    let currentDSPeriod = 'all';
+    function setDailySalesPeriod(period) {
+      currentDSPeriod = period;
+      document.querySelectorAll('.ds-period-btn').forEach(btn => {
+        btn.className = btn.dataset.dsPeriod === period ? 'ds-period-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-900 text-white' : 'ds-period-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200';
+      });
+      renderAll();
+    }
+    function matchesDSPeriod(dateStr) {
+      if (currentDSPeriod === 'all') return true;
+      const ref = document.getElementById('dsFilterDate')?.value || '2027-01-01'; if (!dateStr) return false;
+      if (currentDSPeriod === 'daily') return dateStr === ref;
+      if (currentDSPeriod === 'monthly') return dateStr.slice(0, 7) === ref.slice(0, 7);
+      if (currentDSPeriod === 'yearly') return dateStr.slice(0, 4) === ref.slice(0, 4);
+      return true;
+    }
+    function populateDailySalesMenuDropdown() {
+      const sel = document.getElementById('dsMenuItem'); if (!sel) return;
+      const prev = sel.value, items = appState.menuItems || [];
+      sel.innerHTML = items.length ? items.map(m => `<option value="${m.name}" data-price="${m.price}">${m.name} (₹${m.price})</option>`).join('') : `<option value="" data-price="0">No Menu Items</option>`;
+      if (prev && items.some(m => m.name === prev)) sel.value = prev;
+      syncDailySalesPrice();
+    }
+    function syncDailySalesPrice() {
+      const sel = document.getElementById('dsMenuItem');
+      const qty = Math.max(1, Number(document.getElementById('dsQty')?.value || 1));
+      const discount = Math.max(0, Number(document.getElementById('dsDiscount')?.value || 0));
+      const matched = (appState.menuItems || []).find(m => m.name === sel?.value);
+      const unitPrice = matched ? Number(matched.price || 0) : Number(sel?.selectedOptions?.[0]?.dataset?.price || 0);
+      const totalPrice = Math.max(0, (unitPrice * qty) - discount);
+      if (document.getElementById('dsUnitPrice')) document.getElementById('dsUnitPrice').value = unitPrice.toFixed(2);
+      if (document.getElementById('dsTotalPrice')) document.getElementById('dsTotalPrice').value = totalPrice.toFixed(2);
+      return { unitPrice, qty, discount, totalPrice };
+    }
+    function resetDailySalesForm() {
+      document.getElementById('dailySalesForm')?.reset();
+      document.getElementById('editingDailySaleId').value = '';
+      document.getElementById('dailySalesFormTitle').textContent = 'Add Daily Sales / Income Entry';
+      document.getElementById('dailySalesSubmitBtn').textContent = 'Save Sales Entry';
+      document.getElementById('dsDate').value = '2027-01-01'; document.getElementById('dsQty').value = 1; document.getElementById('dsDiscount').value = 0;
+      populateDailySalesMenuDropdown();
+    }
+    function editDailySalesEntry(id) {
+      if (!requireAdminForEditDelete('edit daily sales entries')) return;
+      const entry = (appState.dailySalesEntries || []).find(x => x.id === id); if (!entry) return;
+      document.getElementById('editingDailySaleId').value = entry.id;
+      document.getElementById('dailySalesFormTitle').textContent = 'Edit Daily Sales / Income Entry';
+      document.getElementById('dailySalesSubmitBtn').textContent = 'Update Sales Entry';
+      document.getElementById('dsDate').value = entry.date || '2027-01-01';
+      populateDailySalesMenuDropdown();
+      document.getElementById('dsMenuItem').value = entry.menuItem || '';
+      document.getElementById('dsQty').value = entry.qty || 1;
+      document.getElementById('dsDiscount').value = entry.discount || 0;
+      document.getElementById('dsPaymentMode').value = entry.paymentMode || 'Cash in Hand';
+      document.getElementById('dsRemarks').value = entry.remarks || '';
+      syncDailySalesPrice(); switchTab('dailySales', true);
+    }
+
+    function printSingleSectionReport(type) {
+      const sel = document.getElementById('reportTypeSelect'); if (sel) sel.value = type;
+      toggleReportPaymentModeFilter();
+      updatePrintDateRange(document.getElementById('reportFromDate')?.value || '2027-01-01', document.getElementById('reportToDate')?.value || '', type);
+      switchTab('reports', true); generateReportPreview(); setTimeout(() => window.print(), 250);
+    }
+    function toggleReportPaymentModeFilter() {
+      const type = document.getElementById('reportTypeSelect')?.value || 'dailySales';
+      document.getElementById('reportPaymentModeWrap')?.classList.toggle('hidden', type !== 'dailySales' && type !== 'all');
+    }
+
+    function generateReportPreview() {
+      const type = document.getElementById('reportTypeSelect')?.value || 'sales';
+      const from = document.getElementById('reportFromDate')?.value || '2027-01-01';
+      const to = document.getElementById('reportToDate')?.value || '';
+      const modeFilter = document.getElementById('reportPaymentModeSelect')?.value || 'all';
+      toggleReportPaymentModeFilter();
+      updatePrintDateRange(from, to, type === 'dailySales' ? `Daily Sales / Income (${modeFilter === 'all' ? 'All Modes' : modeFilter})` : 'Print Reports Center');
+      const container = document.getElementById('reportPreviewContainer'); if (!container) return;
+      const inRange = (d) => d >= from && (!to || d <= to);
+      const buildSales = () => {
+        const list = (appState.bills || []).filter(b => inRange(b.date)), total = list.reduce((s, b) => s + b.total, 0);
+        return `<div class="mb-6"><div class="flex justify-between items-center mb-2"><h4 class="font-bold text-gray-900">Customer Sales Report</h4><span class="font-extrabold text-biryani-red">Total: ₹${total.toFixed(2)}</span></div><table class="w-full text-xs text-left border-t border-gray-200"><thead class="bg-gray-50 uppercase text-gray-600"><tr><th class="p-2">Bill #</th><th class="p-2">Date</th><th class="p-2">Customer</th><th class="p-2 text-right">Total</th><th class="p-2 text-right">Paid</th><th class="p-2 text-right">Due</th></tr></thead><tbody class="divide-y divide-gray-100">${list.length ? list.map(b => `<tr><td class="p-2">#${b.billNo}</td><td class="p-2">${formatDateDDMMYYYY(b.date)}</td><td class="p-2">${b.customerName}</td><td class="p-2 text-right">₹${b.total.toFixed(2)}</td><td class="p-2 text-right">₹${b.paid.toFixed(2)}</td><td class="p-2 text-right font-bold">₹${b.due.toFixed(2)}</td></tr>`).join('') : `<tr><td colspan="6" class="p-4 text-center text-gray-400">No sales records.</td></tr>`}</tbody></table></div>`;
+      };
+      const buildDailySales = () => {
+        const list = (appState.dailySalesEntries || []).filter(x => inRange(x.date) && (modeFilter === 'all' || (x.paymentMode || 'Cash in Hand') === modeFilter));
+        const total = list.reduce((s, x) => s + Number(x.totalPrice || 0), 0);
+        return `<div class="mb-6"><div class="flex flex-wrap justify-between items-center gap-2 mb-2"><h4 class="font-bold text-gray-900">Daily Sales / Income Report (${modeFilter === 'all' ? 'All Payment Modes' : modeFilter})</h4><span class="font-extrabold text-emerald-700">Total Income: ₹${total.toFixed(2)}</span></div><table class="w-full text-xs text-left border-t border-gray-200"><thead class="bg-gray-50 uppercase text-gray-600"><tr><th class="p-2">Date</th><th class="p-2">Menu Item</th><th class="p-2 text-right">Unit Price</th><th class="p-2 text-right">Qty</th><th class="p-2 text-right">Discount</th><th class="p-2 text-right">Item Price</th><th class="p-2">Mode</th><th class="p-2">Remarks</th></tr></thead><tbody class="divide-y divide-gray-100">${list.length ? list.map(x => `<tr><td class="p-2">${formatDateDDMMYYYY(x.date)}</td><td class="p-2 font-semibold">${x.menuItem}</td><td class="p-2 text-right">₹${Number(x.unitPrice||0).toFixed(2)}</td><td class="p-2 text-right">${x.qty || 1}</td><td class="p-2 text-right text-amber-700">₹${Number(x.discount||0).toFixed(2)}</td><td class="p-2 text-right font-bold text-emerald-700">₹${Number(x.totalPrice||0).toFixed(2)}</td><td class="p-2">${x.paymentMode || ''}</td><td class="p-2">${x.remarks || ''}</td></tr>`).join('') : `<tr><td colspan="8" class="p-4 text-center text-gray-400">No daily sales records.</td></tr>`}</tbody></table></div>`;
+      };
+      const buildStock = () => {
+        const list = (appState.stockEntries || []).filter(x => inRange(x.date)), expList = (appState.expenseEntries || []).filter(x => inRange(x.date));
+        const expTotal = expList.reduce((s, x) => s + Number(x.amount || 0), 0);
+        return `<div class="mb-6"><h4 class="font-bold text-gray-900 mb-2">Stock &amp; Daily Expense Report (Expense: ₹${expTotal.toFixed(2)})</h4><table class="w-full text-xs text-left border-t border-gray-200 mb-4"><thead class="bg-gray-50 uppercase text-gray-600"><tr><th class="p-2">Date</th><th class="p-2">Item</th><th class="p-2 text-right">Qty</th><th class="p-2">Unit</th><th class="p-2 text-right">Rate/Unit</th><th class="p-2 text-right">Credit</th><th class="p-2 text-right">Debit</th></tr></thead><tbody>${list.length ? list.map(x => `<tr><td class="p-2">${formatDateDDMMYYYY(x.date)}</td><td class="p-2">${x.item}</td><td class="p-2 text-right">${x.qty??'-'}</td><td class="p-2">${x.unit||''}</td><td class="p-2 text-right">₹${Number(x.rate||0).toFixed(2)}</td><td class="p-2 text-right">₹${Number(x.credit||0).toFixed(2)}</td><td class="p-2 text-right">₹${Number(x.debit||0).toFixed(2)}</td></tr>`).join('') : `<tr><td colspan="7" class="p-4 text-center text-gray-400">No stock entries.</td></tr>`}</tbody></table></div>`;
+      };
+      const buildSupplier = () => {
+        const list = (appState.supplierTxs || []).filter(x => inRange(x.date));
+        return `<div class="mb-6"><h4 class="font-bold text-gray-900 mb-2">Supplier Ledger Report</h4><table class="w-full text-xs text-left border-t border-gray-200"><thead><tr><th class="p-2">Date</th><th class="p-2">Supplier</th><th class="p-2 text-right">Buy</th><th class="p-2 text-right">Paid</th></tr></thead><tbody>${list.map(x => `<tr><td class="p-2">${formatDateDDMMYYYY(x.date)}</td><td class="p-2">${x.entity}</td><td class="p-2 text-right">₹${Number(x.buy||0).toFixed(2)}</td><td class="p-2 text-right">₹${Number(x.paid||0).toFixed(2)}</td></tr>`).join('')}</tbody></table></div>`;
+      };
+      const buildPartner = () => {
+        const list = (appState.partnerTxs || []).filter(x => inRange(x.date));
+        return `<div class="mb-6"><h4 class="font-bold text-gray-900 mb-2">Partner Ledger Report</h4><table class="w-full text-xs text-left border-t border-gray-200"><thead><tr><th class="p-2">Date</th><th class="p-2">Partner</th><th class="p-2 text-right">Invest</th><th class="p-2 text-right">Paid</th></tr></thead><tbody>${list.map(x => `<tr><td class="p-2">${formatDateDDMMYYYY(x.date)}</td><td class="p-2">${x.entity}</td><td class="p-2 text-right">₹${Number(x.invest||0).toFixed(2)}</td><td class="p-2 text-right">₹${Number(x.paid||0).toFixed(2)}</td></tr>`).join('')}</tbody></table></div>`;
+      };
+      const buildBank = () => {
+        const list = (appState.bankTxs || []).filter(x => inRange(x.date));
+        return `<div class="mb-6"><h4 class="font-bold text-gray-900 mb-2">Bank Balance Sheet Report</h4><table class="w-full text-xs text-left border-t border-gray-200"><thead><tr><th class="p-2">Date</th><th class="p-2 text-right">Credit</th><th class="p-2 text-right">Debit</th></tr></thead><tbody>${list.map(x => `<tr><td class="p-2">${formatDateDDMMYYYY(x.date)}</td><td class="p-2 text-right">₹${Number(x.credit||0).toFixed(2)}</td><td class="p-2 text-right">₹${Number(x.debit||0).toFixed(2)}</td></tr>`).join('')}</tbody></table></div>`;
+      };
+      const sections = [];
+      if (type === 'dailySales') sections.push(buildDailySales());
+      else if (type === 'sales') sections.push(buildSales());
+      else if (type === 'dues') sections.push(buildDues());
+      else if (type === 'stock') sections.push(buildStock());
+      else if (type === 'supplier') sections.push(buildSupplier());
+      else if (type === 'partner') sections.push(buildPartner());
+      else if (type === 'bank') sections.push(buildBank());
+      else if (type === 'all') sections.push(buildDailySales(), buildSales(), buildDues(), buildStock(), buildSupplier(), buildPartner(), buildBank());
+      container.innerHTML = sections.join('<hr class="my-6 border-gray-200" />');
+    }
+
+    function buildDues() {
+      const list = (appState.bills || []).filter(b => Number(b.due || 0) > 0);
+      const totalDue = list.reduce((s, b) => s + Number(b.due || 0), 0);
+      return `<div class="mb-6"><div class="flex justify-between items-center mb-2"><h4 class="font-bold text-gray-900">Customer Dues Report</h4><span class="font-extrabold text-biryani-red">Total Due: ₹${totalDue.toFixed(2)}</span></div><table class="w-full text-xs text-left border-t border-gray-200"><thead class="bg-gray-50 uppercase text-gray-600"><tr><th class="p-2">Bill #</th><th class="p-2">Date</th><th class="p-2">Customer</th><th class="p-2 text-right">Due</th></tr></thead><tbody>${list.length ? list.map(b => `<tr><td class="p-2">#${b.billNo}</td><td class="p-2">${formatDateDDMMYYYY(b.date)}</td><td class="p-2">${b.customerName}</td><td class="p-2 text-right font-bold text-biryani-red">₹${Number(b.due||0).toFixed(2)}</td></tr>`).join('') : `<tr><td colspan="4" class="p-4 text-center text-gray-400">No pending dues.</td></tr>`}</tbody></table></div>`;
+    }
+
+    function renderCustomerDues() {
+      const query = (document.getElementById('dueSearchInput')?.value || '').trim().toLowerCase();
+      const dueBills = (appState.bills || []).filter(b => Number(b.due || 0) > 0 && (!query || String(b.customerName||'').toLowerCase().includes(query) || String(b.customerPhone||'').toLowerCase().includes(query)));
+      document.getElementById('totalCustomerDueDisplay').textContent = `₹${dueBills.reduce((s, b) => s + Number(b.due || 0), 0).toFixed(2)}`;
+      const badge = document.getElementById('navDueBadge'); if (badge) { badge.textContent = String(dueBills.length); badge.classList.toggle('hidden', dueBills.length === 0); }
+      const tbody = document.getElementById('customerDueTableBody'); if (!tbody) return;
+      tbody.innerHTML = dueBills.length ? dueBills.map(b => `<tr><td class="px-4 py-3 font-bold">#${b.billNo}</td><td class="px-4 py-3">${b.date}</td><td class="px-4 py-3 font-semibold text-amber-800">${b.dueDate||b.date||'-'}</td><td class="px-4 py-3"><div class="font-semibold">${b.customerName}</div><div class="text-xs text-gray-500">${b.customerPhone}</div></td><td class="px-4 py-3 text-right font-bold">₹${Number(b.total||0).toFixed(2)}</td><td class="px-4 py-3 text-right text-emerald-700">₹${Number(b.paid||0).toFixed(2)}</td><td class="px-4 py-3 text-right font-extrabold text-biryani-red">₹${Number(b.due||0).toFixed(2)}</td><td class="px-4 py-3 text-center"><button type="button" onclick="openPaymentModal('${b.id}')" class="px-3 py-1 bg-emerald-600 text-white rounded-lg text-xs font-bold">Record Payment</button></td></tr>`).join('') : `<tr><td colspan="8" class="px-4 py-8 text-center text-xs text-gray-400">No pending customer dues found.</td></tr>`;
+    }
+
+    function openInvoiceModal(billId) {
+      const bill = (appState.bills || []).find(b => b.id === billId);
+      const bodyEl = document.getElementById('invoiceBodyContent'), modal = document.getElementById('invoiceModal');
+      if (!bill || !bodyEl || !modal) return;
+      bodyEl.dataset.billId = bill.id;
+      const rows = (bill.items || []).map(it => `<tr><td class="py-1.5 text-left">${it.name}</td><td class="py-1.5 text-right">${it.qty}</td><td class="py-1.5 text-right">₹${Number(it.price||0).toFixed(2)}</td><td class="py-1.5 text-right font-semibold">₹${Number(it.amount||0).toFixed(2)}</td></tr>`).join('');
+      bodyEl.innerHTML = `<div class="text-center border-b border-gray-200 pb-3 mb-3"><h3 class="brand-font text-xl font-extrabold text-biryani-red">THE BIRYANI HOUSE</h3><p class="text-xs text-gray-600">Challange More, Krishnanagar, Nadia</p><p class="text-[11px] text-gray-400 mt-0.5">Bill #${bill.billNo} • Date: ${formatDateDDMMYYYY(bill.date)} • Mode: ${bill.paymentMode}</p></div><div class="flex justify-between text-xs text-gray-700 mb-3"><div><span class="font-bold">Customer:</span> ${bill.customerName}</div><div><span class="font-bold">Phone:</span> ${bill.customerPhone}</div></div><table class="w-full text-xs border-t border-b border-gray-200 mb-3"><thead class="text-gray-500 uppercase border-b border-gray-100"><tr><th class="py-1 text-left">Item</th><th class="py-1 text-right">Qty</th><th class="py-1 text-right">Rate</th><th class="py-1 text-right">Amt</th></tr></thead><tbody class="divide-y divide-gray-100">${rows}</tbody></table><div class="space-y-1 text-xs"><div class="flex justify-between"><span>Subtotal</span><span>₹${Number(bill.subtotal||0).toFixed(2)}</span></div><div class="flex justify-between"><span>Discount</span><span>-₹${Number(bill.discount||0).toFixed(2)}</span></div><div class="flex justify-between text-sm font-extrabold text-biryani-red border-t border-gray-200 pt-1"><span>Grand Total</span><span>₹${Number(bill.total||0).toFixed(2)}</span></div><div class="flex justify-between text-emerald-700 font-semibold"><span>Paid</span><span>₹${Number(bill.paid||0).toFixed(2)}</span></div><div class="flex justify-between text-gray-800 font-bold"><span>Balance Due</span><span>₹${Number(bill.due||0).toFixed(2)}</span></div></div>`;
+      modal.classList.remove('hidden');
+    }
+
+    let currentSEPeriod = 'all';
+    function setStockExpenseMode(mode) {
+      const isExp = mode === 'expense';
+      document.getElementById('stockForm')?.classList.toggle('hidden', isExp);
+      document.getElementById('expenseForm')?.classList.toggle('hidden', !isExp);
+      document.getElementById('stockModeBtn').className = !isExp ? 'px-4 py-2 rounded-xl text-xs font-bold bg-biryani-gold text-white shadow' : 'px-4 py-2 rounded-xl text-xs font-bold bg-gray-100 text-gray-700';
+      document.getElementById('expenseModeBtn').className = isExp ? 'px-4 py-2 rounded-xl text-xs font-bold bg-biryani-red text-white shadow' : 'px-4 py-2 rounded-xl text-xs font-bold bg-gray-100 text-gray-700';
+    }
+    function setStockExpensePeriod(period) {
+      currentSEPeriod = period;
+      document.querySelectorAll('.se-period-btn').forEach(btn => { btn.className = btn.dataset.period === period ? 'se-period-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-900 text-white' : 'se-period-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-700'; });
+      renderAll();
+    }
+    function matchesSEPeriod(dateStr) {
+      if (currentSEPeriod === 'all') return true;
+      const ref = document.getElementById('stockFilterDate')?.value || '2027-01-01'; if (!dateStr) return false;
+      if (currentSEPeriod === 'daily') return dateStr === ref;
+      if (currentSEPeriod === 'monthly') return dateStr.slice(0, 7) === ref.slice(0, 7);
+      if (currentSEPeriod === 'yearly') return dateStr.slice(0, 4) === ref.slice(0, 4);
+      return true;
+    }
+    function calcStockLineTotal() { const t = Number(document.getElementById('stockQty')?.value||0)*Number(document.getElementById('stockRate')?.value||0); if (t > 0) document.getElementById('stockCredit').value = t.toFixed(2); }
+    function calcExpenseLineTotal() { const t = Number(document.getElementById('expenseQty')?.value||0)*Number(document.getElementById('expenseRate')?.value||0); if (t > 0) document.getElementById('expenseAmount').value = t.toFixed(2); }
+    function resetStockForm() { document.getElementById('stockForm')?.reset(); document.getElementById('editingStockId').value = ''; document.getElementById('stockFormTitle').textContent = 'Add Stock Entry'; document.getElementById('stockSubmitBtn').textContent = 'Save Stock Entry'; applyContinuousDateDefaults(); }
+    function resetExpenseForm() { document.getElementById('expenseForm')?.reset(); document.getElementById('editingExpenseId').value = ''; document.getElementById('expenseFormTitle').textContent = 'Add Daily Expense Entry'; document.getElementById('expenseSubmitBtn').textContent = 'Save Daily Expense'; applyContinuousDateDefaults(); }
+    function editStockEntry(id) { if (!requireAdminForEditDelete('edit stock entries')) return; const e = (appState.stockEntries||[]).find(x=>x.id===id); if (!e) return; setStockExpenseMode('stock'); document.getElementById('editingStockId').value = e.id; document.getElementById('stockDate').value = e.date; document.getElementById('stockItemSelect').value = e.item; document.getElementById('stockQty').value = e.qty; document.getElementById('stockUnit').value = e.unit; document.getElementById('stockRate').value = e.rate; document.getElementById('stockCredit').value = e.credit; document.getElementById('stockDebit').value = e.debit; document.getElementById('stockRemarks').value = e.remarks||''; }
+    function editExpenseEntry(id) { if (!requireAdminForEditDelete('edit expense entries')) return; const e = (appState.expenseEntries||[]).find(x=>x.id===id); if (!e) return; setStockExpenseMode('expense'); document.getElementById('editingExpenseId').value = e.id; document.getElementById('expenseDate').value = e.date; document.getElementById('expenseTitle').value = e.title; document.getElementById('expenseQty').value = e.qty; document.getElementById('expenseUnit').value = e.unit; document.getElementById('expenseRate').value = e.rate; document.getElementById('expenseAmount').value = e.amount; document.getElementById('expenseMode').value = e.mode; document.getElementById('expenseRemarks').value = e.remarks||''; }
+    function addStockItemMaster(e) { e.preventDefault(); const n = (document.getElementById('newStockItemName')?.value||'').trim(); if (!n) return; appState.stockItems.push(n); document.getElementById('newStockItemName').value=''; saveState(`Added stock item: ${n}`); }
+    function editStockItemMaster(idx) { if (!requireAdminForEditDelete('edit stock items')) return; const o = appState.stockItems[idx]; const u = prompt('Edit stock item:', o); if (u && u.trim()) { appState.stockItems[idx] = u.trim(); saveState(`Renamed stock item: ${o}`); } }
+    function deleteStockItemMaster(idx) { if (!requireAdminForEditDelete('delete stock items')) return; openConfirmModal('Delete stock item?', () => { appState.stockItems.splice(idx, 1); saveState('Deleted stock item'); }); }
+
+    function renderAll() {
+      const kpi = document.getElementById('kpiCardsContainer');
+      if (kpi) {
+        const totalDailySales = (appState.dailySalesEntries||[]).reduce((s,x)=>s+Number(x.totalPrice||0),0);
+        const totalSales = (appState.bills||[]).reduce((s,b)=>s+b.total,0) + totalDailySales;
+        const totalDue = (appState.bills||[]).reduce((s,b)=>s+b.due,0);
+        const totalExp = (appState.stockEntries||[]).reduce((s,x)=>s+Number(x.debit||0),0) + (appState.expenseEntries||[]).reduce((s,x)=>s+Number(x.amount||0),0);
+        kpi.innerHTML = `<div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm"><p class="text-xs font-semibold text-gray-500">Total Bills</p><p class="text-2xl font-extrabold text-gray-900 mt-1">${appState.bills.length}</p></div><div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm"><p class="text-xs font-semibold text-gray-500">Total Sales</p><p class="text-2xl font-extrabold text-emerald-700 mt-1">₹${totalSales.toFixed(2)}</p></div><div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm"><p class="text-xs font-semibold text-gray-500">Customer Due</p><p class="text-2xl font-extrabold text-biryani-red mt-1">₹${totalDue.toFixed(2)}</p></div><div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm"><p class="text-xs font-semibold text-gray-500">Total Expense</p><p class="text-2xl font-extrabold text-amber-700 mt-1">₹${totalExp.toFixed(2)}</p></div>`;
+      }
+      const logList = document.getElementById('activityLogList');
+      if (logList) logList.innerHTML = (appState.activityLog||[]).length ? appState.activityLog.map(l=>`<div class="px-5 py-2.5 flex items-center justify-between text-xs"><div><span class="font-bold text-biryani-red">${l.by}</span> — <span>${l.message}</span></div><span class="text-gray-400 whitespace-nowrap ml-2">${l.time}</span></div>`).join('') : `<div class="px-5 py-8 text-center text-xs text-gray-400">No activity recorded yet.</div>`;
+      document.getElementById('recentBillsCount').textContent = `${appState.bills.length} bills`;
+      document.getElementById('recentBillsTableBody').innerHTML = appState.bills.length ? appState.bills.map(b=>`<tr><td class="px-4 py-3 font-bold">#${b.billNo}</td><td class="px-4 py-3">${b.date}</td><td class="px-4 py-3"><div class="font-semibold">${b.customerName}</div><div class="text-xs text-gray-500">${b.customerPhone}</div></td><td class="px-4 py-3">${b.paymentMode}</td><td class="px-4 py-3 text-right font-bold">₹${b.total.toFixed(2)}</td><td class="px-4 py-3 text-right text-emerald-700">₹${b.paid.toFixed(2)}</td><td class="px-4 py-3 text-right ${b.due>0?'text-biryani-red font-bold':'text-gray-400'}">₹${b.due.toFixed(2)}</td><td class="px-4 py-3 text-center space-x-1 whitespace-nowrap"><button onclick="openInvoiceModal('${b.id}')" class="px-2 py-1 bg-biryani-red text-white rounded-lg text-xs font-bold">Print</button><button onclick="editBill('${b.id}')" class="admin-edit-delete-btn px-2 py-1 bg-amber-100 text-amber-900 rounded-lg text-xs font-bold">Edit</button><button onclick="deleteRecord('bills','${b.id}','Bill #${b.billNo}')" class="admin-edit-delete-btn px-2 py-1 bg-gray-100 text-red-700 rounded-lg text-xs font-bold">Del</button></td></tr>`).join('') : `<tr><td colspan="8" class="px-4 py-8 text-center text-xs text-gray-400">No customer bills created yet.</td></tr>`;
+      renderCustomerDues();
+      populateDailySalesMenuDropdown();
+      const filteredDS = (appState.dailySalesEntries||[]).filter(x=>matchesDSPeriod(x.date));
+      document.getElementById('summaryDailySalesTotal').textContent = `₹${filteredDS.reduce((s,x)=>s+Number(x.totalPrice||0),0).toFixed(2)}`;
+      document.getElementById('summaryCashTotal').textContent = `₹${filteredDS.filter(x=>x.paymentMode==='Cash in Hand').reduce((s,x)=>s+Number(x.totalPrice||0),0).toFixed(2)}`;
+      document.getElementById('summaryUpiTotal').textContent = `₹${filteredDS.filter(x=>x.paymentMode==='Upi').reduce((s,x)=>s+Number(x.totalPrice||0),0).toFixed(2)}`;
+      document.getElementById('summaryZomatoTotal').textContent = `₹${filteredDS.filter(x=>x.paymentMode==='Zomato').reduce((s,x)=>s+Number(x.totalPrice||0),0).toFixed(2)}`;
+      document.getElementById('dailySalesCountBadge').textContent = `${filteredDS.length} entries`;
+      document.getElementById('dailySalesTableBody').innerHTML = filteredDS.length ? filteredDS.map(x=>`<tr><td class="px-4 py-2">${x.date}</td><td class="px-4 py-2 font-semibold">${x.menuItem}</td><td class="px-4 py-2 text-right">₹${Number(x.unitPrice||0).toFixed(2)}</td><td class="px-4 py-2 text-right">${x.qty||1}</td><td class="px-4 py-2 text-right text-amber-700">₹${Number(x.discount||0).toFixed(2)}</td><td class="px-4 py-2 text-right font-bold text-emerald-700">₹${Number(x.totalPrice||0).toFixed(2)}</td><td class="px-4 py-2">${x.paymentMode||'Cash in Hand'}</td><td class="px-4 py-2 text-xs text-gray-600">${x.remarks||''}</td><td class="px-4 py-2 text-center space-x-1 whitespace-nowrap no-print"><button onclick="editDailySalesEntry('${x.id}')" class="admin-edit-delete-btn px-2 py-0.5 bg-amber-100 text-amber-900 rounded text-xs font-bold">Edit</button><button onclick="deleteRecord('dailySalesEntries','${x.id}','Sale ${x.menuItem}')" class="admin-edit-delete-btn px-2 py-0.5 bg-red-50 text-red-700 rounded text-xs font-bold">Del</button></td></tr>`).join('') : `<tr><td colspan="9" class="px-4 py-6 text-center text-xs text-gray-400">No daily sales/income entries.</td></tr>`;
+      const fStock = (appState.stockEntries||[]).filter(x=>matchesSEPeriod(x.date)), fExp = (appState.expenseEntries||[]).filter(x=>matchesSEPeriod(x.date));
+      const sv = fStock.reduce((s,x)=>s+Number(x.credit||x.debit||0),0), ev = fExp.reduce((s,x)=>s+Number(x.amount||0),0);
+      document.getElementById('summaryStockTotal').textContent = `₹${sv.toFixed(2)}`;
+      document.getElementById('summaryExpenseTotal').textContent = `₹${ev.toFixed(2)}`;
+      document.getElementById('summaryCombinedTotal').textContent = `₹${(sv+ev).toFixed(2)}`;
+      document.getElementById('stockCountBadge').textContent = `${fStock.length} entries`;
+      document.getElementById('stockTableBody').innerHTML = fStock.length ? fStock.map(x=>`<tr><td class="px-4 py-2">${x.date}</td><td class="px-4 py-2 font-semibold">${x.item}</td><td class="px-4 py-2 text-xs">${x.qty??1} ${x.unit||''} • ₹${Number(x.rate||0).toFixed(2)}</td><td class="px-4 py-2 text-right text-emerald-700">₹${Number(x.credit||0).toFixed(2)}</td><td class="px-4 py-2 text-right text-red-600">₹${Number(x.debit||0).toFixed(2)}</td><td class="px-4 py-2 text-xs">${x.by||''}</td><td class="px-4 py-2 text-center no-print"><button onclick="editStockEntry('${x.id}')" class="admin-edit-delete-btn px-2 py-0.5 bg-amber-100 rounded text-xs font-bold mr-1">Edit</button><button onclick="deleteRecord('stockEntries','${x.id}','Stock')" class="admin-edit-delete-btn px-2 py-0.5 bg-red-50 text-red-700 rounded text-xs font-bold">Del</button></td></tr>`).join('') : `<tr><td colspan="7" class="px-4 py-6 text-center text-xs text-gray-400">No stock entries.</td></tr>`;
+      document.getElementById('expenseCountBadge').textContent = `${fExp.length} entries`;
+      document.getElementById('expenseTableBody').innerHTML = fExp.length ? fExp.map(x=>`<tr><td class="px-4 py-2">${x.date}</td><td class="px-4 py-2 font-semibold">${x.title}</td><td class="px-4 py-2 text-xs">${x.qty??1} ${x.unit||''} • ₹${Number(x.rate||0).toFixed(2)}</td><td class="px-4 py-2 text-xs">${x.mode||'Cash'}</td><td class="px-4 py-2 text-right font-bold text-biryani-red">₹${Number(x.amount||0).toFixed(2)}</td><td class="px-4 py-2 text-xs">${x.by||''}</td><td class="px-4 py-2 text-center no-print"><button onclick="editExpenseEntry('${x.id}')" class="admin-edit-delete-btn px-2 py-0.5 bg-amber-100 rounded text-xs font-bold mr-1">Edit</button><button onclick="deleteRecord('expenseEntries','${x.id}','Expense')" class="admin-edit-delete-btn px-2 py-0.5 bg-red-50 text-red-700 rounded text-xs font-bold">Del</button></td></tr>`).join('') : `<tr><td colspan="7" class="px-4 py-6 text-center text-xs text-gray-400">No expense entries.</td></tr>`;
+      const sSel = document.getElementById('stockItemSelect'); if (sSel) { const pv = sSel.value; sSel.innerHTML = (appState.stockItems||[]).map(i=>`<option value="${i}">${i}</option>`).join(''); if (pv) sSel.value = pv; }
+      const supSel = document.getElementById('supEntitySelect'); if (supSel) supSel.innerHTML = (appState.suppliers||[]).map(s=>`<option value="${s}">${s}</option>`).join('');
+      const partSel = document.getElementById('partEntitySelect'); if (partSel) partSel.innerHTML = (appState.partners||[]).map(p=>`<option value="${p}">${p}</option>`).join('');
+      const menuList = document.getElementById('masterMenuList'); if (menuList) menuList.innerHTML = (appState.menuItems||[]).map((m,i)=>`<div class="py-2 flex items-center justify-between text-xs"><span class="font-semibold">${m.name}</span><div class="flex items-center gap-2"><span class="font-bold text-biryani-red">₹${m.price}</span><button onclick="editMenuItem(${i})" class="admin-edit-delete-btn px-1.5 py-0.5 bg-amber-100 rounded font-bold">Edit</button><button onclick="deleteMenuItem(${i})" class="admin-edit-delete-btn px-1.5 py-0.5 bg-red-50 text-red-700 rounded font-bold">Del</button></div></div>`).join('');
+      const supList = document.getElementById('masterSupplierList'); if (supList) supList.innerHTML = (appState.suppliers||[]).map((s,i)=>`<span class="px-2.5 py-1 bg-gray-100 rounded-lg text-xs font-semibold flex items-center gap-1.5">${s}<button onclick="editMasterEntity('suppliers',${i})" class="admin-edit-delete-btn text-amber-700 font-bold">✎</button><button onclick="deleteMasterEntity('suppliers',${i})" class="admin-edit-delete-btn text-red-600 font-bold">×</button></span>`).join('');
+      const partList = document.getElementById('masterPartnerList'); if (partList) partList.innerHTML = (appState.partners||[]).map((p,i)=>`<span class="px-2.5 py-1 bg-amber-50 text-amber-900 rounded-lg text-xs font-semibold flex items-center gap-1.5">${p}<button onclick="editMasterEntity('partners',${i})" class="admin-edit-delete-btn text-amber-700 font-bold">✎</button><button onclick="deleteMasterEntity('partners',${i})" class="admin-edit-delete-btn text-red-600 font-bold">×</button></span>`).join('');
+      const stockList = document.getElementById('masterStockItemList'); if (stockList) stockList.innerHTML = (appState.stockItems||[]).map((s,i)=>`<span class="px-2.5 py-1 bg-orange-50 text-orange-900 rounded-lg text-xs font-semibold flex items-center gap-1.5">${s}<button onclick="editStockItemMaster(${i})" class="admin-edit-delete-btn text-amber-700 font-bold">✎</button><button onclick="deleteStockItemMaster(${i})" class="admin-edit-delete-btn text-red-600 font-bold">×</button></span>`).join('');
+      const supDueTotal = (appState.supplierTxs||[]).reduce((s,x)=>s+Number(x.opening||0)+Number(x.buy||0)-Number(x.paid||0),0);
+      document.getElementById('supplierSummaryDisplay').textContent = `Total Supplier Due: ₹${supDueTotal.toFixed(2)}`;
+      document.getElementById('supplierTableBody').innerHTML = (appState.supplierTxs||[]).map(x=>`<tr><td class="p-2">${x.date}</td><td class="p-2 font-semibold">${x.entity}</td><td class="p-2 text-right">₹${Number(x.opening||0).toFixed(2)}</td><td class="p-2 text-right">₹${Number(x.buy||0).toFixed(2)}</td><td class="p-2 text-right">₹${Number(x.paid||0).toFixed(2)}</td><td class="p-2 text-right font-bold text-biryani-red">₹${(Number(x.opening||0)+Number(x.buy||0)-Number(x.paid||0)).toFixed(2)}</td><td class="p-2 text-center no-print"><button onclick="deleteRecord('supplierTxs','${x.id}','Supplier Entry')" class="admin-edit-delete-btn text-red-600 font-bold">Del</button></td></tr>`).join('');
+      const partNetTotal = (appState.partnerTxs||[]).reduce((s,x)=>s+Number(x.opening||0)+Number(x.invest||0)-Number(x.paid||0),0);
+      document.getElementById('partnerSummaryDisplay').textContent = `Total Net Invest: ₹${partNetTotal.toFixed(2)}`;
+      document.getElementById('partnerTableBody').innerHTML = (appState.partnerTxs||[]).map(x=>`<tr><td class="p-2">${x.date}</td><td class="p-2 font-semibold">${x.entity}</td><td class="p-2 text-right">₹${Number(x.opening||0).toFixed(2)}</td><td class="p-2 text-right">₹${Number(x.invest||0).toFixed(2)}</td><td class="p-2 text-right">₹${Number(x.paid||0).toFixed(2)}</td><td class="p-2 text-right font-bold text-emerald-700">₹${(Number(x.opening||0)+Number(x.invest||0)-Number(x.paid||0)).toFixed(2)}</td><td class="p-2 text-center no-print"><button onclick="deleteRecord('partnerTxs','${x.id}','Partner Entry')" class="admin-edit-delete-btn text-red-600 font-bold">Del</button></td></tr>`).join('');
+      const bankClosing = (appState.bankTxs||[]).reduce((s,x)=>s+Number(x.opening||0)+Number(x.credit||0)-Number(x.debit||0)-Number(x.charges||0),0);
+      document.getElementById('bankSummaryDisplay').textContent = `Closing Balance: ₹${bankClosing.toFixed(2)}`;
+      document.getElementById('bankTableBody').innerHTML = (appState.bankTxs||[]).map(x=>`<tr><td class="px-4 py-2">${x.date}</td><td class="px-4 py-2 text-right">₹${Number(x.opening||0).toFixed(2)}</td><td class="px-4 py-2 text-right text-emerald-700">₹${Number(x.credit||0).toFixed(2)}</td><td class="px-4 py-2 text-right text-red-600">₹${Number(x.debit||0).toFixed(2)}</td><td class="px-4 py-2 text-right">₹${Number(x.charges||0).toFixed(2)}</td><td class="px-4 py-2 text-right font-bold text-emerald-700">₹${(Number(x.opening||0)+Number(x.credit||0)-Number(x.debit||0)-Number(x.charges||0)).toFixed(2)}</td><td class="px-4 py-2">${x.remarks||''}</td><td class="px-4 py-2 text-center no-print"><button onclick="deleteRecord('bankTxs','${x.id}','Bank Entry')" class="admin-edit-delete-btn text-red-600 font-bold">Del</button></td></tr>`).join('');
+      syncAdminEditDeleteUI();
+    }
+
+    document.getElementById('billForm')?.addEventListener('submit', e => { e.preventDefault(); saveBillRecord(false); });
+    document.getElementById('dailySalesForm')?.addEventListener('submit', e => {
+      e.preventDefault();
+      const editingId = document.getElementById('editingDailySaleId').value;
+      if (editingId && !requireAdminForEditDelete('edit daily sales entries')) return;
+      const { unitPrice, qty, discount, totalPrice } = syncDailySalesPrice();
+      const entry = { id: editingId || uid(), date: document.getElementById('dsDate').value || '2027-01-01', menuItem: document.getElementById('dsMenuItem').value || '', unitPrice, qty, discount, totalPrice, paymentMode: document.getElementById('dsPaymentMode').value || 'Cash in Hand', remarks: (document.getElementById('dsRemarks').value || '').trim(), by: currentProfile };
+      if (!Array.isArray(appState.dailySalesEntries)) appState.dailySalesEntries = [];
+      const idx = appState.dailySalesEntries.findIndex(x => x.id === entry.id);
+      if (idx >= 0) appState.dailySalesEntries[idx] = entry; else appState.dailySalesEntries.unshift(entry);
+      saveState(`${idx >= 0 ? 'Edited' : 'Added'} Daily Sale: ${entry.menuItem} x${entry.qty} (₹${entry.totalPrice.toFixed(2)})`);
+      resetDailySalesForm(); showToast('Daily sales entry saved!');
+    });
+    document.getElementById('stockForm')?.addEventListener('submit', e => {
+      e.preventDefault(); const editingId = document.getElementById('editingStockId').value;
+      if (editingId && !requireAdminForEditDelete('edit stock entries')) return;
+      const entry = { id: editingId || uid(), date: document.getElementById('stockDate').value || '2027-01-01', item: document.getElementById('stockItemSelect').value, qty: Number(document.getElementById('stockQty').value || 0), unit: document.getElementById('stockUnit').value, rate: Number(document.getElementById('stockRate').value || 0), credit: Number(document.getElementById('stockCredit').value || 0), debit: Number(document.getElementById('stockDebit').value || 0), remarks: (document.getElementById('stockRemarks').value || '').trim(), by: currentProfile };
+      const idx = appState.stockEntries.findIndex(x => x.id === entry.id);
+      if (idx >= 0) appState.stockEntries[idx] = entry; else appState.stockEntries.unshift(entry);
+      saveState(`Saved stock: ${entry.item}`); resetStockForm(); showToast('Stock entry saved!');
+    });
+    document.getElementById('expenseForm')?.addEventListener('submit', e => {
+      e.preventDefault(); const editingId = document.getElementById('editingExpenseId').value;
+      if (editingId && !requireAdminForEditDelete('edit expense entries')) return;
+      const entry = { id: editingId || uid(), date: document.getElementById('expenseDate').value || '2027-01-01', title: (document.getElementById('expenseTitle').value || '').trim(), qty: Number(document.getElementById('expenseQty').value || 0), unit: document.getElementById('expenseUnit').value, rate: Number(document.getElementById('expenseRate').value || 0), amount: Number(document.getElementById('expenseAmount').value || 0), mode: document.getElementById('expenseMode').value, remarks: (document.getElementById('expenseRemarks').value || '').trim(), by: currentProfile };
+      const idx = appState.expenseEntries.findIndex(x => x.id === entry.id);
+      if (idx >= 0) appState.expenseEntries[idx] = entry; else appState.expenseEntries.unshift(entry);
+      saveState(`Saved expense: ${entry.title}`); resetExpenseForm(); showToast('Expense entry saved!');
+    });
+    document.getElementById('supplierForm')?.addEventListener('submit', e => {
+      e.preventDefault();
+      appState.supplierTxs.unshift({ id: uid(), date: document.getElementById('supDate').value, entity: document.getElementById('supEntitySelect').value, opening: Number(document.getElementById('supOpening').value || 0), buy: Number(document.getElementById('supBuy').value || 0), paid: Number(document.getElementById('supPaid').value || 0), by: currentProfile });
+      saveState('Added supplier ledger entry'); e.target.reset(); applyContinuousDateDefaults();
+    });
+    document.getElementById('partnerForm')?.addEventListener('submit', e => {
+      e.preventDefault();
+      appState.partnerTxs.unshift({ id: uid(), date: document.getElementById('partDate').value, entity: document.getElementById('partEntitySelect').value, opening: Number(document.getElementById('partOpening').value || 0), invest: Number(document.getElementById('partInvest').value || 0), paid: Number(document.getElementById('partPaid').value || 0), by: currentProfile });
+      saveState('Added partner ledger entry'); e.target.reset(); applyContinuousDateDefaults();
+    });
+    document.getElementById('bankForm')?.addEventListener('submit', e => {
+      e.preventDefault();
+      appState.bankTxs.unshift({ id: uid(), date: document.getElementById('bankDate').value, opening: Number(document.getElementById('bankOpening').value || 0), credit: Number(document.getElementById('bankCredit').value || 0), debit: Number(document.getElementById('bankDebit').value || 0), charges: Number(document.getElementById('bankCharges').value || 0), remarks: (document.getElementById('bankRemarks').value || '').trim(), by: currentProfile });
+      saveState('Added bank entry'); e.target.reset(); applyContinuousDateDefaults();
+    });
+    ['bankOpening', 'bankCredit', 'bankDebit', 'bankCharges'].forEach(id => {
+      document.getElementById(id)?.addEventListener('input', () => {
+        const c = Number(document.getElementById('bankOpening')?.value||0) + Number(document.getElementById('bankCredit')?.value||0) - Number(document.getElementById('bankDebit')?.value||0) - Number(document.getElementById('bankCharges')?.value||0);
+        if (document.getElementById('bankClosingPreview')) document.getElementById('bankClosingPreview').value = `₹${c.toFixed(2)}`;
+      });
+    });
+    document.getElementById('confirmModalYesBtn')?.addEventListener('click', () => { if (typeof deleteCallback === 'function') deleteCallback(); closeConfirmModal(); });
+    document.querySelectorAll('#navMenu .nav-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+    document.getElementById('profileSelector')?.addEventListener('change', (e) => {
+      const targetProfile = e.target.value;
+      if (targetProfile === currentProfile) return;
+      openPinModal(null, targetProfile);
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      ensureDefaultPinHash();
+      applyLogoEverywhere();
+      setupPwaManifestAndIcons();
+      registerInlineServiceWorker();
+      updateOnlineStatus();
+      applyContinuousDateDefaults();
+      addBillItemRow();
+      syncPinProfileSelectUI();
+      syncLockBadgesUI();
+      renderAll();
+      startWelcomeSlideshow();
+    });
+  </script>
+</body>
+</html>
