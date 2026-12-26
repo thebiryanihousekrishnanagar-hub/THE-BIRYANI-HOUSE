@@ -3,12 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>THE BIRYANI HOUSE — Cloud POS & Accounts</title>
   <meta name="theme-color" content="#B91C1C" />
-  <link id="pwaManifestLink" rel="manifest" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Biryani House" />
   <link id="appleTouchIconLink" rel="apple-touch-icon" />
+  <link id="pwaManifestLink" rel="manifest" />
+  <title>THE BIRYANI HOUSE — Cloud POS &amp; Accounts</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -27,64 +30,31 @@
     };
   </script>
   <style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .print-only { display: none; }
+    @keyframes pinShake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+    .pin-shake { animation: pinShake 0.35s ease-in-out; }
     @media print {
-      @page {
-        size: auto;
-        margin: 8mm;
-      }
-      html, body {
-        height: auto !important;
-        min-height: 0 !important;
-        overflow: visible !important;
-        background: #ffffff !important;
-      }
       .no-print { display: none !important; }
       .print-only { display: block !important; }
-      body.printing-invoice > div.flex {
-        display: none !important;
-      }
-      body.printing-invoice #mainViewport,
-      body.printing-invoice #sidebar,
-      body.printing-invoice header,
-      body.printing-invoice nav { display: none !important; }
+      body { background: #fff !important; }
+      body.printing-invoice .print-content-layer { display: none !important; }
       body.printing-invoice #invoiceModal {
         position: static !important;
-        inset: auto !important;
-        display: block !important;
-        width: 100% !important;
-        height: auto !important;
-        min-height: 0 !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        overflow: visible !important;
         background: transparent !important;
-        page-break-inside: avoid !important;
-        break-inside: avoid !important;
+        padding: 0 !important;
+        display: block !important;
       }
       body.printing-invoice #invoiceModalContent {
         box-shadow: none !important;
-        border-radius: 0 !important;
         max-width: 100% !important;
-        width: 100% !important;
-        page-break-inside: avoid !important;
-        break-inside: avoid !important;
+        border-radius: 0 !important;
       }
-      body.printing-invoice #invoicePrintableArea {
-        padding: 12px !important;
-        page-break-before: avoid !important;
-        page-break-after: avoid !important;
-        break-before: avoid !important;
-        break-after: avoid !important;
-      }
-    }
-    .print-only { display: none; }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .pin-shake { animation: shake 0.35s ease-in-out; }
-    @keyframes shake {
-      0%, 100% { transform: translateX(0); }
-      25% { transform: translateX(-8px); }
-      75% { transform: translateX(8px); }
     }
   </style>
 </head>
@@ -1590,6 +1560,7 @@
   <!-- Firebase Compat SDK for Multi-Mobile Live Cloud Sync -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script>
     const firebaseConfig = {
       apiKey: "AIzaSyDNgMxD1QL2gTJwBSDruyjZC5xRHEE0suc",
@@ -1623,10 +1594,24 @@
         const docRef = db.collection('pos_stores').doc('the_biryani_house_krishnanagar');
         const clientId = 'client_' + Math.random().toString(36).slice(2, 10);
         let applyingRemote = false;
+        let authInFlight = null;
+
+        async function ensureAnonymousSyncAuth() {
+          if (!firebase.auth) return null;
+          const auth = firebase.auth();
+          if (auth.currentUser) return auth.currentUser;
+          if (authInFlight) return authInFlight;
+          authInFlight = auth.signInAnonymously()
+            .then((cred) => cred && cred.user ? cred.user : auth.currentUser)
+            .finally(() => { authInFlight = null; });
+          return authInFlight;
+        }
+        window.ensureAnonymousSyncAuth = ensureAnonymousSyncAuth;
 
         window.pushAppStateToCloud = async function(stateObj) {
           try {
-            setCloudStatus('Status: Syncing to Firestore...', 'text-xs font-semibold text-amber-700');
+            setCloudStatus('Status: Authenticating & syncing to Firestore...', 'text-xs font-semibold text-amber-700');
+            await ensureAnonymousSyncAuth();
             await docRef.set({
               stateJson: JSON.stringify(stateObj),
               updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
@@ -1636,50 +1621,58 @@
             setCloudStatus('Status: Connected & Live Synced (' + new Date().toLocaleTimeString() + ')', 'text-xs font-semibold text-emerald-700');
           } catch (err) {
             console.error('Firestore push error:', err);
-            setCloudStatus('Status: Sync error — ' + (err && err.message ? err.message : 'Check Firestore Rules'), 'text-xs font-semibold text-red-600');
+            setCloudStatus('Status: Sync error — ' + (err && err.message ? err.message : 'Check Firestore Rules & Auth'), 'text-xs font-semibold text-red-600');
           }
         };
 
-        docRef.onSnapshot((snap) => {
-          if (!snap.exists) {
-            setCloudStatus('Status: Connected (Waiting for first Sync Now / save)', 'text-xs font-semibold text-emerald-700');
-            return;
-          }
-          const data = snap.data() || {};
-          if (data.sourceClient === clientId || !data.stateJson) {
-            setCloudStatus('Status: Live Cloud Sync Active (' + (data.updatedBy || 'Admin') + ')', 'text-xs font-semibold text-emerald-700');
-            return;
-          }
-          try {
-            const remoteState = JSON.parse(data.stateJson);
-            if (remoteState && typeof remoteState === 'object' && typeof appState !== 'undefined') {
-              applyingRemote = true;
-              appState = Object.assign({}, typeof DEFAULT_STATE !== 'undefined' ? DEFAULT_STATE : {}, remoteState);
-              try { localStorage.setItem('tbh_app_state_v1', JSON.stringify(appState)); } catch (e) {}
-              if (typeof loadDailyClosingSheetForDate === 'function') loadDailyClosingSheetForDate();
-              if (typeof renderAll === 'function') renderAll();
-              applyingRemote = false;
+        function attachRealtimeSync() {
+          docRef.onSnapshot((snap) => {
+            if (!snap.exists) {
+              setCloudStatus('Status: Connected (Waiting for first Sync Now / save)', 'text-xs font-semibold text-emerald-700');
+              return;
             }
-            setCloudStatus('Status: Live Updated from ' + (data.updatedBy || 'another device') + ' (' + new Date().toLocaleTimeString() + ')', 'text-xs font-semibold text-emerald-700');
-          } catch (parseErr) {
-            console.error('Remote state parse error:', parseErr);
-          }
-        }, (err) => {
-          console.error('Firestore listener error:', err);
-          setCloudStatus('Status: Connection error — ' + (err && err.message ? err.message : 'Enable Firestore & check rules'), 'text-xs font-semibold text-red-600');
-        });
+            const data = snap.data() || {};
+            if (data.sourceClient === clientId || !data.stateJson) {
+              setCloudStatus('Status: Live Cloud Sync Active (' + (data.updatedBy || 'Admin') + ')', 'text-xs font-semibold text-emerald-700');
+              return;
+            }
+            try {
+              const remoteState = JSON.parse(data.stateJson);
+              if (remoteState && typeof remoteState === 'object' && typeof appState !== 'undefined') {
+                applyingRemote = true;
+                appState = Object.assign({}, typeof DEFAULT_STATE !== 'undefined' ? DEFAULT_STATE : {}, remoteState);
+                try { localStorage.setItem('tbh_app_state_v1', JSON.stringify(appState)); } catch (e) {}
+                if (typeof loadDailyClosingSheetForDate === 'function') loadDailyClosingSheetForDate();
+                if (typeof renderAll === 'function') renderAll();
+                applyingRemote = false;
+              }
+              setCloudStatus('Status: Live Updated from ' + (data.updatedBy || 'another device') + ' (' + new Date().toLocaleTimeString() + ')', 'text-xs font-semibold text-emerald-700');
+            } catch (parseErr) {
+              console.error('Remote state parse error:', parseErr);
+            }
+          }, (err) => {
+            console.error('Firestore listener error:', err);
+            setCloudStatus('Status: Connection error — ' + (err && err.message ? err.message : 'Enable Firestore & check rules'), 'text-xs font-semibold text-red-600');
+          });
+        }
 
-        window.addEventListener('DOMContentLoaded', () => {
-          setTimeout(() => {
-            if (!applyingRemote && typeof appState !== 'undefined' && typeof window.pushAppStateToCloud === 'function') {
-              docRef.get().then((doc) => {
-                if (!doc.exists) {
-                  window.pushAppStateToCloud(appState);
-                }
-              }).catch(() => {});
-            }
-          }, 800);
-        });
+        ensureAnonymousSyncAuth()
+          .then(() => {
+            attachRealtimeSync();
+            setTimeout(() => {
+              if (!applyingRemote && typeof appState !== 'undefined' && typeof window.pushAppStateToCloud === 'function') {
+                docRef.get().then((doc) => {
+                  if (!doc.exists) {
+                    window.pushAppStateToCloud(appState);
+                  }
+                }).catch(() => {});
+              }
+            }, 800);
+          })
+          .catch((err) => {
+            console.error('Firebase anonymous auth error:', err);
+            setCloudStatus('Status: Auth error — ' + (err && err.message ? err.message : 'Enable Anonymous Auth & check Authorised domains'), 'text-xs font-semibold text-red-600');
+          });
       } catch (err) {
         console.error('Firebase init error:', err);
         setCloudStatus('Status: Init error — ' + (err && err.message ? err.message : 'Invalid config'), 'text-xs font-semibold text-red-600');
