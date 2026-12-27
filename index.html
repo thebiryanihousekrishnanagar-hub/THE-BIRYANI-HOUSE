@@ -12,6 +12,9 @@
   <title>THE BIRYANI HOUSE — Cloud POS &amp; Accounts</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -39,21 +42,76 @@
       40%, 80% { transform: translateX(8px); }
     }
     .pin-shake { animation: pinShake 0.35s ease-in-out; }
+    @keyframes slowBounceIn {
+      0% { opacity: 0; transform: translateY(34px) scale(0.88); }
+      45% { opacity: 1; transform: translateY(-10px) scale(1.04); }
+      70% { opacity: 1; transform: translateY(4px) scale(0.98); }
+      85% { opacity: 1; transform: translateY(-2px) scale(1.01); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .slow-bounce-word {
+      opacity: 0;
+      display: inline-block;
+      animation: slowBounceIn 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .bounce-delay-1 { animation-delay: 0.3s; }
+    .bounce-delay-2 { animation-delay: 1.5s; }
+    .bounce-delay-3 { animation-delay: 2.6s; }
     @media print {
       .no-print { display: none !important; }
       .print-only { display: block !important; }
-      body { background: #fff !important; }
-      body.printing-invoice .print-content-layer { display: none !important; }
+      html, body {
+        background: #fff !important;
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      body.printing-invoice .flex.h-screen.overflow-hidden,
+      body.printing-invoice .print-content-layer,
+      body.printing-invoice #welcomeSlideshowOverlay,
+      body.printing-invoice #toastContainer,
+      body.printing-invoice #sidebarBackdrop {
+        display: none !important;
+        height: 0 !important;
+        overflow: hidden !important;
+      }
       body.printing-invoice #invoiceModal {
         position: static !important;
+        inset: auto !important;
         background: transparent !important;
         padding: 0 !important;
+        margin: 0 !important;
         display: block !important;
+        overflow: visible !important;
+        page-break-after: avoid !important;
+        break-after: avoid !important;
+      }
+      body.printing-thermal #invoiceModalContent {
+        max-width: 80mm !important;
+        width: 80mm !important;
+        font-size: 11px !important;
+        padding: 2mm !important;
+      }
+      body.printing-thermal-58 #invoiceModalContent {
+        max-width: 58mm !important;
+        width: 58mm !important;
+        font-size: 10px !important;
+        padding: 1.5mm !important;
+      }
+      body.printing-thermal #invoicePrintableArea,
+      body.printing-thermal-58 #invoicePrintableArea {
+        padding: 4px !important;
       }
       body.printing-invoice #invoiceModalContent {
         box-shadow: none !important;
         max-width: 100% !important;
+        width: 100% !important;
         border-radius: 0 !important;
+        margin: 0 !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
       }
     }
   </style>
@@ -66,28 +124,15 @@
   <!-- Global Print Watermark -->
   <div id="globalPrintWatermark" class="hidden"></div>
 
-  <!-- Welcome Slideshow Overlay -->
+  <!-- Welcome Entry Overlay -->
   <div id="welcomeSlideshowOverlay" class="fixed inset-0 bg-gradient-to-br from-biryani-dark via-biryani-red to-amber-700 z-[150] hidden flex flex-col items-center justify-center p-6 text-white transition-opacity duration-500 no-print">
-    <div id="welcomeLogoSlot" class="w-24 h-24 rounded-full bg-white p-2 shadow-2xl mb-6 flex items-center justify-center overflow-hidden"></div>
-    <div id="welcomeSlide1" class="flex flex-col items-center text-center max-w-md space-y-2">
-      <h1 class="text-3xl font-extrabold tracking-wide">THE BIRYANI HOUSE</h1>
-      <p class="text-amber-200 font-semibold text-sm">Challange More, Krishnanagar, Nadia</p>
-      <p class="text-xs text-white/80">When Life Needs Flavour • Cloud POS &amp; Accounts</p>
-    </div>
-    <div id="welcomeSlide2" class="hidden flex-col items-center text-center max-w-md space-y-2">
-      <h2 class="text-2xl font-extrabold">Fast Billing &amp; Daily Sales</h2>
-      <p class="text-sm text-amber-100">Instant invoice printing, Customer Due tracking &amp; Stock/Expense management.</p>
-    </div>
-    <div id="welcomeSlide3" class="hidden flex-col items-center text-center max-w-md space-y-2">
-      <h2 class="text-2xl font-extrabold">Multi-Profile Security</h2>
-      <p class="text-sm text-amber-100">Admin, Partners &amp; Manager roles with PIN protection &amp; Excel/JSON Backup.</p>
-    </div>
-    <div class="flex items-center gap-2 mt-8">
-      <span id="welcomeDot0" class="w-7 h-2.5 rounded-full bg-amber-400 transition-all"></span>
-      <span id="welcomeDot1" class="w-2.5 h-2.5 rounded-full bg-white/35 transition-all"></span>
-      <span id="welcomeDot2" class="w-2.5 h-2.5 rounded-full bg-white/35 transition-all"></span>
-    </div>
-    <button type="button" onclick="dismissWelcomeSlideshow()" class="mt-8 px-6 py-2.5 bg-white text-biryani-red font-bold rounded-full shadow-lg hover:bg-amber-50 transition text-sm">Enter App →</button>
+    <div id="welcomeLogoSlot" class="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-white p-2.5 shadow-2xl mb-8 flex items-center justify-center overflow-hidden"></div>
+    <h1 id="welcomeBounceHeading" class="text-3xl sm:text-4xl font-extrabold tracking-wide text-center leading-snug max-w-xl">
+      <span class="slow-bounce-word bounce-delay-1 text-amber-200 mr-2">Welcome</span>
+      <span class="slow-bounce-word bounce-delay-2 text-white mr-2">To</span>
+      <span class="slow-bounce-word bounce-delay-3 text-amber-300">The Biryani House</span>
+    </h1>
+    <button type="button" onclick="dismissWelcomeSlideshow()" class="mt-10 px-7 py-2.5 bg-white text-biryani-red font-bold rounded-full shadow-lg hover:bg-amber-50 transition text-sm">Enter App →</button>
   </div>
 
   <!-- Sidebar Backdrop (Mobile) -->
@@ -241,6 +286,17 @@
         <!-- TAB 1: DASHBOARD -->
         <section id="tab-dashboard" class="tab-section hidden space-y-6">
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="kpiCardsContainer"></div>
+          <!-- Live Charts -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm">
+              <h3 class="text-sm font-bold text-gray-800 mb-3">Sales vs Expense (Last 7 Days)</h3>
+              <div class="relative h-60"><canvas id="salesExpenseChart"></canvas></div>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm">
+              <h3 class="text-sm font-bold text-gray-800 mb-3">Top-Selling Menu Items</h3>
+              <div class="relative h-60"><canvas id="topItemsChart"></canvas></div>
+            </div>
+          </div>
           <div class="bg-white rounded-2xl p-5 border border-gray-200 shadow-sm">
             <h3 class="text-sm font-bold text-gray-700 uppercase tracking-wider mb-3">Quick Actions</h3>
             <div class="flex flex-wrap gap-3">
@@ -475,6 +531,22 @@
                     <input type="number" id="dsOtherExpenseInput" min="0" step="0.01" value="0" oninput="recalcDailyCashSettlement()" class="w-full px-3.5 py-2.5 border border-red-300 rounded-xl text-sm font-bold text-red-900 bg-white focus:ring-2 focus:ring-red-500 outline-none" />
                   </div>
 
+                  <div class="bg-white border border-gray-200 rounded-xl p-3 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <label class="text-xs font-bold text-gray-800">6. Supplier Partial Payment (₹)</label>
+                      <select id="dsSupplierSelect" onchange="recalcDailyCashSettlement()" class="px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs font-semibold bg-white max-w-[190px]"></select>
+                    </div>
+                    <input type="number" id="dsSupplierPartialInput" min="0" step="0.01" value="0" oninput="recalcDailyCashSettlement()" class="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-sm font-bold text-gray-900 bg-white focus:ring-2 focus:ring-biryani-red outline-none" />
+                  </div>
+
+                  <div class="bg-white border border-gray-200 rounded-xl p-3 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <label class="text-xs font-bold text-amber-900">7. Partner Partial Payment (₹)</label>
+                      <select id="dsPartnerSelect" onchange="recalcDailyCashSettlement()" class="px-2.5 py-1.5 border border-amber-300 rounded-lg text-xs font-semibold bg-white max-w-[190px]"></select>
+                    </div>
+                    <input type="number" id="dsPartnerPartialInput" min="0" step="0.01" value="0" oninput="recalcDailyCashSettlement()" class="w-full px-3.5 py-2 border border-amber-300 rounded-xl text-sm font-bold text-amber-900 bg-white focus:ring-2 focus:ring-amber-500 outline-none" />
+                  </div>
+
                   <div>
                     <label class="block text-xs font-semibold text-gray-600 mb-1">Settlement Notes / Remarks</label>
                     <input type="text" id="dsSheetNotes" placeholder="e.g. Zomato/UPI tallied, petty cash note" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs bg-white" />
@@ -483,7 +555,7 @@
                   <div class="bg-biryani-red text-white rounded-2xl p-4 shadow-md space-y-1">
                     <div class="flex items-center justify-between text-xs text-amber-100">
                       <span>Final Cash in Hand</span>
-                      <span>Income − UPI − Due − Expense</span>
+                      <span>Income − UPI − Due − Expense − Supplier − Partner</span>
                     </div>
                     <div class="flex items-baseline justify-between">
                       <span class="text-sm font-bold">Balance Cash</span>
@@ -493,6 +565,37 @@
 
                   <button type="button" onclick="saveDailyClosingSheet(true)" class="w-full py-2.5 bg-gray-900 hover:bg-black text-white rounded-xl text-sm font-bold shadow transition no-print">Save Daily Settlement Sheet</button>
                 </div>
+              </div>
+            </div>
+
+            <!-- Saved Daily Cash Settlement History / Transactions Table -->
+            <div class="border border-gray-200 rounded-2xl overflow-hidden mt-6">
+              <div class="px-4 py-3 bg-gray-50 border-b border-gray-200 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 class="font-bold text-gray-900 text-sm">Saved Daily Cash Settlement History</h4>
+                  <p class="text-[11px] text-gray-500">All saved daily closing sheets with Supplier &amp; Partner partial payments.</p>
+                </div>
+                <span class="text-xs font-bold text-biryani-red" id="dsSettlementHistoryCount">0 sheets</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left">
+                  <thead class="bg-gray-50 uppercase text-gray-600 border-b border-gray-200">
+                    <tr>
+                      <th class="px-3 py-2.5">Date</th>
+                      <th class="px-3 py-2.5 text-right">Prev. Cash</th>
+                      <th class="px-3 py-2.5 text-right">Item Sales</th>
+                      <th class="px-3 py-2.5 text-right">Total Income</th>
+                      <th class="px-3 py-2.5 text-right">UPI</th>
+                      <th class="px-3 py-2.5 text-right">Due</th>
+                      <th class="px-3 py-2.5 text-right">Other Exp.</th>
+                      <th class="px-3 py-2.5">Supplier Partial</th>
+                      <th class="px-3 py-2.5">Partner Partial</th>
+                      <th class="px-3 py-2.5 text-right">Cash in Hand</th>
+                      <th class="px-3 py-2.5 text-center no-print">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dsSettlementHistoryBody" class="divide-y divide-gray-100"></tbody>
+                </table>
               </div>
             </div>
           </div>
@@ -526,6 +629,7 @@
                 <button type="button" onclick="printSingleSectionReport('stock')" class="px-4 py-2 bg-biryani-red hover:bg-biryani-dark text-white rounded-xl text-xs font-bold shadow transition">Print Sheet</button>
               </div>
             </div>
+            <div id="lowStockAlertBanner" class="hidden mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-bold text-biryani-red flex items-center gap-2"></div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
               <div class="bg-amber-50 border border-amber-200 rounded-xl p-3"><span class="block text-[10px] font-bold uppercase text-amber-800">Total Stock Added (Filtered)</span><span id="summaryStockTotal" class="text-xl font-extrabold text-amber-900">₹0.00</span></div>
               <div class="bg-red-50 border border-red-200 rounded-xl p-3"><span class="block text-[10px] font-bold uppercase text-red-700">Total Daily Expense (Filtered)</span><span id="summaryExpenseTotal" class="text-xl font-extrabold text-biryani-red">₹0.00</span></div>
@@ -745,9 +849,20 @@
         <div class="absolute inset-0 flex items-center justify-center opacity-[0.09] pointer-events-none" id="invoiceWatermarkSlot"></div>
         <div class="relative z-10" id="invoiceBodyContent"></div>
       </div>
-      <div class="bg-gray-50 px-6 py-4 flex justify-end gap-3 border-t border-gray-200 no-print">
-        <button onclick="closeInvoiceModal()" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-xl text-sm font-semibold hover:bg-gray-300">Close</button>
-        <button onclick="printInvoiceModal()" class="px-5 py-2 bg-biryani-red text-white rounded-xl text-sm font-bold hover:bg-biryani-dark shadow">Print / Save PDF</button>
+      <div class="bg-gray-50 px-4 py-3 space-y-2.5 border-t border-gray-200 no-print">
+        <div class="flex flex-wrap items-center gap-2 bg-emerald-50/80 border border-emerald-200 rounded-xl p-2">
+          <label for="waPhoneOverride" class="text-[11px] font-bold text-emerald-900 whitespace-nowrap">WhatsApp No:</label>
+          <input type="tel" id="waPhoneOverride" placeholder="10-digit mobile no." class="flex-1 min-w-[130px] px-2.5 py-1.5 border border-emerald-300 rounded-lg text-xs font-semibold bg-white text-gray-800 focus:ring-2 focus:ring-emerald-500 outline-none" />
+          <button type="button" onclick="shareInvoiceWhatsApp('receipt')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold shadow flex items-center gap-1 whitespace-nowrap"><span>📲 Share Receipt</span></button>
+          <button type="button" id="sharePdfBtn" onclick="shareInvoicePDF()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow flex items-center gap-1 whitespace-nowrap"><span>📄 Share PDF</span></button>
+          <button type="button" id="waDueReminderBtn" onclick="shareInvoiceWhatsApp('due')" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold shadow flex items-center gap-1 whitespace-nowrap"><span>🔔 Due Reminder</span></button>
+        </div>
+        <div class="flex flex-wrap justify-end gap-1.5">
+          <button type="button" onclick="closeInvoiceModal()" class="px-3 py-2 bg-gray-200 text-gray-800 rounded-xl text-xs font-semibold hover:bg-gray-300">Close</button>
+          <button type="button" onclick="printInvoiceModal('58mm')" class="px-3 py-2 bg-gray-800 text-amber-300 rounded-xl text-xs font-bold hover:bg-gray-900 shadow">58mm POS</button>
+          <button type="button" onclick="printInvoiceModal('80mm')" class="px-3 py-2 bg-gray-800 text-white rounded-xl text-xs font-bold hover:bg-gray-900 shadow">80mm POS</button>
+          <button type="button" onclick="printInvoiceModal('a4')" class="px-3 py-2 bg-biryani-red text-white rounded-xl text-xs font-bold hover:bg-biryani-dark shadow">Print A4</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1045,10 +1160,16 @@
     }
     function startWelcomeSlideshow() {
       const overlay = document.getElementById('welcomeSlideshowOverlay'); if (!overlay) return;
-      applyLogoEverywhere(); overlay.classList.remove('hidden', 'opacity-0'); showWelcomeSlide(0);
+      applyLogoEverywhere(); overlay.classList.remove('hidden', 'opacity-0');
+      const heading = document.getElementById('welcomeBounceHeading');
+      if (heading) {
+        heading.querySelectorAll('.slow-bounce-word').forEach(el => {
+          el.style.animation = 'none';
+          void el.offsetWidth;
+          el.style.animation = '';
+        });
+      }
       clearInterval(welcomeSlideTimer); clearTimeout(welcomeAutoDismissTimer);
-      welcomeSlideTimer = setInterval(() => { if (welcomeSlideIndex < 2) showWelcomeSlide(welcomeSlideIndex + 1); }, 3200);
-      welcomeAutoDismissTimer = setTimeout(() => dismissWelcomeSlideshow(), 10600);
     }
     function dismissWelcomeSlideshow() {
       clearInterval(welcomeSlideTimer); clearTimeout(welcomeAutoDismissTimer);
@@ -1096,9 +1217,20 @@
         else { badge.classList.remove('hidden'); badge.textContent = sessionUnlockedProtected ? '🔓' : '🔒'; }
       });
     }
+    function getTodayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
     function applyContinuousDateDefaults() {
-      document.querySelectorAll('input[type="date"]').forEach(input => { input.removeAttribute('max'); input.setAttribute('min', '2027-01-01'); });
-      ['billDate', 'stockDate', 'supDate', 'partDate', 'bankDate', 'reportFromDate'].forEach(id => { const el = document.getElementById(id); if (el && (!el.value || el.value < '2027-01-01')) el.value = '2027-01-01'; });
+      const today = getTodayISO();
+      document.querySelectorAll('input[type="date"]').forEach(input => { input.removeAttribute('max'); input.removeAttribute('min'); });
+      ['billDate', 'dsSheetDate', 'stockDate', 'expenseDate', 'stockFilterDate', 'supDate', 'partDate', 'bankDate', 'reportFromDate'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && (!el.value || el.value === '2027-01-01')) el.value = today;
+      });
     }
     function switchTab(tabName, bypassLock = false) {
       if (isManagerRestricted() && isTabProtected(tabName)) { showToast('Manager profile can only access Billing, Daily Sales, Customer Due & Stock/Expense', 'error'); return; }
@@ -1252,18 +1384,168 @@
       if (c) { c.innerHTML = ''; (bill.items || []).forEach(it => { addBillItemRow(); const lr = c.lastElementChild; if (lr) { lr.querySelector('.bill-item-select').value = it.name; lr.querySelector('.bill-item-qty').value = it.qty; } }); }
       recalcBillTotals(); switchTab('billing', true); document.getElementById('billCustomerName').focus();
     }
-    function closeInvoiceModal() { document.getElementById('invoiceModal').classList.add('hidden'); document.body.classList.remove('printing-invoice'); }
-    function printInvoiceModal() {
+    function closeInvoiceModal() {
+      document.getElementById('invoiceModal').classList.add('hidden');
+      document.body.classList.remove('printing-invoice', 'printing-thermal', 'printing-thermal-58');
+    }
+    function printInvoiceModal(mode = 'a4') {
       const billId = document.getElementById('invoiceBodyContent')?.dataset?.billId, bill = (appState.bills || []).find(b => b.id === billId);
-      updatePrintDateRange(bill?.date || '2027-01-01', bill?.date || '2027-01-01', `Invoice #${bill?.billNo || ''}`);
+      updatePrintDateRange(bill?.date || getTodayISO(), bill?.date || getTodayISO(), `Invoice #${bill?.billNo || ''}`);
+      document.body.classList.remove('printing-thermal', 'printing-thermal-58');
       document.body.classList.add('printing-invoice');
+      if (mode === '80mm') document.body.classList.add('printing-thermal');
+      else if (mode === '58mm') document.body.classList.add('printing-thermal-58');
       const cleanup = () => {
-        document.body.classList.remove('printing-invoice');
+        document.body.classList.remove('printing-invoice', 'printing-thermal', 'printing-thermal-58');
         window.removeEventListener('afterprint', cleanup);
       };
       window.addEventListener('afterprint', cleanup);
       window.print();
       setTimeout(cleanup, 1500);
+    }
+    function shareInvoiceWhatsApp(mode = 'receipt') {
+      const billId = document.getElementById('invoiceBodyContent')?.dataset?.billId;
+      const bill = (appState.bills || []).find(b => b.id === billId);
+      if (!bill) { showToast('No bill selected to share', 'error'); return; }
+
+      const overrideRaw = (document.getElementById('waPhoneOverride')?.value || '').trim();
+      const phoneDigits = (overrideRaw || String(bill.customerPhone || '')).replace(/\D/g, '');
+      if (!phoneDigits || phoneDigits.length < 10) {
+        showToast('Please enter a valid 10-digit WhatsApp number', 'error');
+        document.getElementById('waPhoneOverride')?.focus();
+        return;
+      }
+      const phone = phoneDigits.length === 10 ? '91' + phoneDigits : phoneDigits;
+
+      const subtotal = Number(bill.subtotal || 0);
+      const discount = Number(bill.discount || 0);
+      const total = Number(bill.total || 0);
+      const paid = Number(bill.paid || 0);
+      const due = Number(bill.due || 0);
+      const status = due > 0 ? 'DUE PENDING' : 'PAID';
+
+      let msg = '';
+      if (mode === 'due') {
+        msg = [
+          `*PAYMENT REMINDER - THE BIRYANI HOUSE*`,
+          `Challange More, Krishnanagar, Nadia`,
+          `--------------------------------`,
+          `Hello *${bill.customerName}*,`,
+          `This is a polite reminder regarding your pending balance for *Bill #${bill.billNo}*.`,
+          ``,
+          `*Bill Date:* ${formatDateDDMMYYYY(bill.date)}`,
+          `*Due Date:* ${formatDateDDMMYYYY(bill.dueDate || bill.date)}`,
+          `*Total Bill:* Rs. ${total.toFixed(2)}`,
+          `*Paid Amount:* Rs. ${paid.toFixed(2)}`,
+          `*Balance Due:* Rs. ${due.toFixed(2)}`,
+          `--------------------------------`,
+          `Kindly clear the pending amount at your earliest convenience.`,
+          `Thank you for your continued support!`
+        ].join('\n');
+      } else {
+        const itemsText = (bill.items || [])
+          .map(it => `- ${it.name} x${it.qty} @ Rs. ${Number(it.price || 0).toFixed(2)} = Rs. ${Number(it.amount || 0).toFixed(2)}`)
+          .join('\n');
+        const lines = [
+          `*THE BIRYANI HOUSE*`,
+          `Challange More, Krishnanagar, Nadia`,
+          `--------------------------------`,
+          `*Bill No:* #${bill.billNo}`,
+          `*Date:* ${formatDateDDMMYYYY(bill.date)}`,
+          `*Customer:* ${bill.customerName}`,
+          `*Payment Mode:* ${bill.paymentMode || 'Cash'}`,
+          `*Status:* ${status}`,
+          `--------------------------------`,
+          `*Order Details:*`,
+          itemsText,
+          `--------------------------------`,
+          `Subtotal: Rs. ${subtotal.toFixed(2)}`,
+        ];
+        if (discount > 0) lines.push(`Discount: -Rs. ${discount.toFixed(2)}`);
+        lines.push(`*Grand Total: Rs. ${total.toFixed(2)}*`);
+        lines.push(`Paid: Rs. ${paid.toFixed(2)}`);
+        lines.push(`*Balance Due: Rs. ${due.toFixed(2)}*`);
+        if (bill.remarks) {
+          lines.push(`--------------------------------`);
+          lines.push(`Note: ${bill.remarks}`);
+        }
+        lines.push(`--------------------------------`);
+        lines.push(`Thank you for dining with us! Visit again.`);
+        msg = lines.join('\n');
+      }
+
+      const encoded = encodeURIComponent(msg);
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      const directUrl = isMobile
+        ? `whatsapp://send?phone=${phone}&text=${encoded}`
+        : `https://api.whatsapp.com/send?phone=${phone}&text=${encoded}`;
+
+      window.location.href = directUrl;
+      if (!isMobile) {
+        setTimeout(() => { window.open(`https://wa.me/${phone}?text=${encoded}`, '_blank'); }, 150);
+      }
+      showToast(mode === 'due' ? 'Opening WhatsApp Due Reminder...' : 'Opening WhatsApp Receipt...');
+    }
+
+    async function shareInvoicePDF() {
+      const billId = document.getElementById('invoiceBodyContent')?.dataset?.billId;
+      const bill = (appState.bills || []).find(b => b.id === billId);
+      const area = document.getElementById('invoicePrintableArea');
+      if (!bill || !area) { showToast('No bill selected to export as PDF', 'error'); return; }
+
+      const overrideRaw = (document.getElementById('waPhoneOverride')?.value || '').trim();
+      const phoneDigits = (overrideRaw || String(bill.customerPhone || '')).replace(/\D/g, '');
+      const phone = phoneDigits.length === 10 ? '91' + phoneDigits : phoneDigits;
+
+      if (typeof html2canvas === 'undefined' || typeof window.jspdf === 'undefined') {
+        showToast('PDF library not loaded. Check internet connection.', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('sharePdfBtn');
+      const oldText = btn ? btn.innerHTML : '';
+      if (btn) { btn.disabled = true; btn.innerHTML = '<span>⏳ Creating PDF...</span>'; }
+
+      try {
+        const canvas = await html2canvas(area, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+        const imgData = canvas.toDataURL('image/png');
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        const pageWidth = pdf.internal.pageSize.getWidth();
+        const margin = 12;
+        const imgWidth = pageWidth - margin * 2;
+        const imgHeight = (canvas.height * imgWidth) / canvas.width;
+        pdf.addImage(imgData, 'PNG', margin, margin, imgWidth, imgHeight);
+
+        const safeName = String(bill.customerName || 'Customer').replace(/[^a-zA-Z0-9]+/g, '_').slice(0, 20);
+        const fileName = `Bill_${bill.billNo}_${safeName}.pdf`;
+        const pdfBlob = pdf.output('blob');
+        const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
+
+        if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+          await navigator.share({
+            files: [pdfFile],
+            title: `Bill #${bill.billNo} - THE BIRYANI HOUSE`,
+            text: `Bill #${bill.billNo} for ${bill.customerName} (Total: Rs. ${Number(bill.total || 0).toFixed(2)})`
+          });
+          showToast('PDF shared!');
+        } else {
+          pdf.save(fileName);
+          showToast('PDF downloaded! Opening WhatsApp to attach...');
+          if (phone && phoneDigits.length >= 10) {
+            const msg = encodeURIComponent(`Hello ${bill.customerName}, please find your Bill #${bill.billNo} (Rs. ${Number(bill.total || 0).toFixed(2)}) attached.`);
+            const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+            const waUrl = isMobile ? `whatsapp://send?phone=${phone}&text=${msg}` : `https://wa.me/${phone}?text=${msg}`;
+            setTimeout(() => { window.open(waUrl, '_blank'); }, 400);
+          }
+        }
+      } catch (err) {
+        if (err && err.name !== 'AbortError') {
+          showToast('PDF share failed: ' + (err.message || 'Try again'), 'error');
+        }
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = oldText; }
+      }
     }
     function openConfirmModal(msg, onConfirm) { document.getElementById('confirmModalMessage').textContent = msg; deleteCallback = onConfirm; document.getElementById('confirmModal').classList.remove('hidden'); }
     function closeConfirmModal() { deleteCallback = null; document.getElementById('confirmModal').classList.add('hidden'); }
@@ -1326,22 +1608,50 @@
     function getSelectedDailySheetDate() {
       return document.getElementById('dsSheetDate')?.value || '2027-01-01';
     }
+    function populateDailySettlementEntityDropdowns() {
+      const supSel = document.getElementById('dsSupplierSelect');
+      const partSel = document.getElementById('dsPartnerSelect');
+      const suppliers = appState.suppliers || [];
+      const partners = appState.partners || [];
+
+      if (supSel) {
+        const prev = supSel.value;
+        supSel.innerHTML = suppliers.length
+          ? suppliers.map(s => `<option value="${s}">${s}</option>`).join('')
+          : `<option value="">No Supplier</option>`;
+        if (prev && suppliers.includes(prev)) supSel.value = prev;
+      }
+
+      if (partSel) {
+        const prev = partSel.value;
+        partSel.innerHTML = partners.length
+          ? partners.map(p => `<option value="${p}">${p}</option>`).join('')
+          : `<option value="">No Partner</option>`;
+        if (prev && partners.includes(prev)) partSel.value = prev;
+      }
+    }
     function loadDailyClosingSheetForDate() {
       const dateStr = getSelectedDailySheetDate();
       if (!appState.dailyClosingSheets || typeof appState.dailyClosingSheets !== 'object') appState.dailyClosingSheets = {};
       const sheet = appState.dailyClosingSheets[dateStr] || {};
-      const prevInput = document.getElementById('dsPrevCashInput');
-      const upiInput = document.getElementById('dsTotalUpiInput');
-      const dueInput = document.getElementById('dsTotalDueInput');
-      const expInput = document.getElementById('dsOtherExpenseInput');
-      const notesInput = document.getElementById('dsSheetNotes');
+      populateDailySettlementEntityDropdowns();
+
       const badge = document.getElementById('dsSheetDateBadge');
       if (badge) badge.textContent = formatDateDDMMYYYY(dateStr);
-      if (prevInput) prevInput.value = Number(sheet.prevCash || 0);
-      if (upiInput) upiInput.value = Number(sheet.totalUpi || 0);
-      if (dueInput) dueInput.value = Number(sheet.totalDue || 0);
-      if (expInput) expInput.value = Number(sheet.otherExpense || 0);
-      if (notesInput) notesInput.value = sheet.notes || '';
+      if (document.getElementById('dsPrevCashInput')) document.getElementById('dsPrevCashInput').value = Number(sheet.prevCash || 0);
+      if (document.getElementById('dsTotalUpiInput')) document.getElementById('dsTotalUpiInput').value = Number(sheet.totalUpi || 0);
+      if (document.getElementById('dsTotalDueInput')) document.getElementById('dsTotalDueInput').value = Number(sheet.totalDue || 0);
+      if (document.getElementById('dsOtherExpenseInput')) document.getElementById('dsOtherExpenseInput').value = Number(sheet.otherExpense || 0);
+      if (document.getElementById('dsSupplierPartialInput')) document.getElementById('dsSupplierPartialInput').value = Number(sheet.supplierPartialPayment || 0);
+      if (document.getElementById('dsPartnerPartialInput')) document.getElementById('dsPartnerPartialInput').value = Number(sheet.partnerPartialPayment || 0);
+      if (document.getElementById('dsSheetNotes')) document.getElementById('dsSheetNotes').value = sheet.notes || '';
+
+      const supSel = document.getElementById('dsSupplierSelect');
+      if (supSel && sheet.supplierName && (appState.suppliers || []).includes(sheet.supplierName)) supSel.value = sheet.supplierName;
+
+      const partSel = document.getElementById('dsPartnerSelect');
+      if (partSel && sheet.partnerName && (appState.partners || []).includes(sheet.partnerName)) partSel.value = sheet.partnerName;
+
       recalcDailyCashSettlement();
     }
     function autoFillDueFromBillsForDate() {
@@ -1359,8 +1669,13 @@
       const totalUpi = Number(document.getElementById('dsTotalUpiInput')?.value || 0);
       const totalDue = Number(document.getElementById('dsTotalDueInput')?.value || 0);
       const otherExpense = Number(document.getElementById('dsOtherExpenseInput')?.value || 0);
-      const cashInHand = totalIncome - totalUpi - totalDue - otherExpense;
-      const deductions = totalUpi + totalDue + otherExpense;
+      const supplierName = (document.getElementById('dsSupplierSelect')?.value || '').trim();
+      const supplierPartialPayment = Number(document.getElementById('dsSupplierPartialInput')?.value || 0);
+      const partnerName = (document.getElementById('dsPartnerSelect')?.value || '').trim();
+      const partnerPartialPayment = Number(document.getElementById('dsPartnerPartialInput')?.value || 0);
+
+      const deductions = totalUpi + totalDue + otherExpense + supplierPartialPayment + partnerPartialPayment;
+      const cashInHand = totalIncome - deductions;
 
       if (document.getElementById('dsCardPrevCash')) document.getElementById('dsCardPrevCash').textContent = `₹${prevCash.toFixed(2)}`;
       if (document.getElementById('dsCardItemSales')) document.getElementById('dsCardItemSales').textContent = `₹${itemSalesTotal.toFixed(2)}`;
@@ -1370,7 +1685,48 @@
       if (document.getElementById('dsIncomeFormulaHint')) document.getElementById('dsIncomeFormulaHint').textContent = `Prev ₹${prevCash.toFixed(2)} + Items ₹${itemSalesTotal.toFixed(2)}`;
       if (document.getElementById('dsSheetTotalIncome')) document.getElementById('dsSheetTotalIncome').textContent = `₹${totalIncome.toFixed(2)}`;
       if (document.getElementById('dsFinalCashInHand')) document.getElementById('dsFinalCashInHand').textContent = `₹${cashInHand.toFixed(2)}`;
-      return { dateStr, prevCash, itemSalesTotal, totalIncome, totalUpi, totalDue, otherExpense, cashInHand };
+      return {
+        dateStr, prevCash, itemSalesTotal, totalIncome,
+        totalUpi, totalDue, otherExpense,
+        supplierName, supplierPartialPayment,
+        partnerName, partnerPartialPayment,
+        cashInHand
+      };
+    }
+    function syncSettlementPartialToLedgers(s) {
+      appState.supplierTxs = (appState.supplierTxs || []).filter(
+        tx => !(tx.source === 'daily_settlement' && tx.settlementDate === s.dateStr)
+      );
+      if (s.supplierPartialPayment > 0 && s.supplierName) {
+        appState.supplierTxs.unshift({
+          id: `ds_sup_${s.dateStr}`,
+          source: 'daily_settlement',
+          settlementDate: s.dateStr,
+          date: s.dateStr,
+          entity: s.supplierName,
+          opening: 0,
+          buy: 0,
+          paid: s.supplierPartialPayment,
+          by: currentProfile
+        });
+      }
+
+      appState.partnerTxs = (appState.partnerTxs || []).filter(
+        tx => !(tx.source === 'daily_settlement' && tx.settlementDate === s.dateStr)
+      );
+      if (s.partnerPartialPayment > 0 && s.partnerName) {
+        appState.partnerTxs.unshift({
+          id: `ds_part_${s.dateStr}`,
+          source: 'daily_settlement',
+          settlementDate: s.dateStr,
+          date: s.dateStr,
+          entity: s.partnerName,
+          opening: 0,
+          invest: 0,
+          paid: s.partnerPartialPayment,
+          by: currentProfile
+        });
+      }
     }
     function saveDailyClosingSheet(notify = true) {
       const s = recalcDailyCashSettlement();
@@ -1383,12 +1739,92 @@
         totalUpi: s.totalUpi,
         totalDue: s.totalDue,
         otherExpense: s.otherExpense,
+        supplierName: s.supplierName,
+        supplierPartialPayment: s.supplierPartialPayment,
+        partnerName: s.partnerName,
+        partnerPartialPayment: s.partnerPartialPayment,
         cashInHand: s.cashInHand,
         notes: (document.getElementById('dsSheetNotes')?.value || '').trim(),
         by: currentProfile
       };
+      syncSettlementPartialToLedgers(s);
       saveState(`Saved Daily Settlement Sheet (${formatDateDDMMYYYY(s.dateStr)}) • Cash in Hand: ₹${s.cashInHand.toFixed(2)}`);
-      if (notify) showToast('Daily Sales / Cash Settlement Sheet saved!');
+      if (notify) {
+        resetDailySettlementFormFields();
+        showToast('Daily Settlement saved & form cleared!');
+      }
+    }
+    function resetDailySettlementFormFields() {
+      ['dsPrevCashInput', 'dsTotalUpiInput', 'dsTotalDueInput', 'dsOtherExpenseInput', 'dsSupplierPartialInput', 'dsPartnerPartialInput'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = 0;
+      });
+      const notesEl = document.getElementById('dsSheetNotes');
+      if (notesEl) notesEl.value = '';
+      if (document.getElementById('dsIncomeFormulaHint')) document.getElementById('dsIncomeFormulaHint').textContent = 'Prev ₹0.00 + Items ₹0.00';
+      if (document.getElementById('dsSheetTotalIncome')) document.getElementById('dsSheetTotalIncome').textContent = '₹0.00';
+      if (document.getElementById('dsFinalCashInHand')) document.getElementById('dsFinalCashInHand').textContent = '₹0.00';
+      if (document.getElementById('dsCardPrevCash')) document.getElementById('dsCardPrevCash').textContent = '₹0.00';
+      if (document.getElementById('dsCardTotalIncome')) document.getElementById('dsCardTotalIncome').textContent = '₹0.00';
+      if (document.getElementById('dsCardDeductions')) document.getElementById('dsCardDeductions').textContent = '₹0.00';
+      if (document.getElementById('dsCardCashInHand')) document.getElementById('dsCardCashInHand').textContent = '₹0.00';
+    }
+    function loadSettlementSheetByDate(dateStr) {
+      const dateInput = document.getElementById('dsSheetDate');
+      if (dateInput) dateInput.value = dateStr;
+      loadDailyClosingSheetForDate();
+      renderAll();
+      showToast(`Loaded Daily Settlement for ${formatDateDDMMYYYY(dateStr)}`, 'info');
+      dateInput?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    function deleteSettlementSheet(dateStr) {
+      if (!requireAdminForEditDelete('delete daily settlement sheets')) return;
+      openConfirmModal(`Delete Daily Settlement Sheet for ${formatDateDDMMYYYY(dateStr)}?`, () => {
+        if (appState.dailyClosingSheets) delete appState.dailyClosingSheets[dateStr];
+        appState.supplierTxs = (appState.supplierTxs || []).filter(tx => !(tx.source === 'daily_settlement' && tx.settlementDate === dateStr));
+        appState.partnerTxs = (appState.partnerTxs || []).filter(tx => !(tx.source === 'daily_settlement' && tx.settlementDate === dateStr));
+        saveState(`Deleted Daily Settlement Sheet (${formatDateDDMMYYYY(dateStr)})`);
+        loadDailyClosingSheetForDate();
+        showToast('Settlement sheet & synced ledger entries deleted', 'info');
+      });
+    }
+    function renderDailySettlementHistory() {
+      const tbody = document.getElementById('dsSettlementHistoryBody');
+      const countEl = document.getElementById('dsSettlementHistoryCount');
+      if (!tbody) return;
+      const sheetsObj = (appState.dailyClosingSheets && typeof appState.dailyClosingSheets === 'object') ? appState.dailyClosingSheets : {};
+      const list = Object.keys(sheetsObj)
+        .sort((a, b) => b.localeCompare(a))
+        .map(k => ({ ...sheetsObj[k], date: sheetsObj[k]?.date || k }));
+      if (countEl) countEl.textContent = `${list.length} sheet${list.length === 1 ? '' : 's'}`;
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="11" class="px-4 py-6 text-center text-xs text-gray-400">No saved Daily Cash Settlement sheets yet. Click "Save Sheet" to record one.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list.map(s => {
+        const supAmt = Number(s.supplierPartialPayment || 0);
+        const supTxt = supAmt > 0 ? `<div class="font-semibold text-gray-900">${s.supplierName || '-'}</div><div class="text-biryani-red font-bold">-₹${supAmt.toFixed(2)}</div>` : `<span class="text-gray-400">₹0.00</span>`;
+        const partAmt = Number(s.partnerPartialPayment || 0);
+        const partTxt = partAmt > 0 ? `<div class="font-semibold text-amber-900">${s.partnerName || '-'}</div><div class="text-amber-800 font-bold">-₹${partAmt.toFixed(2)}</div>` : `<span class="text-gray-400">₹0.00</span>`;
+        return `
+          <tr class="hover:bg-gray-50">
+            <td class="px-3 py-2 font-bold whitespace-nowrap">${formatDateDDMMYYYY(s.date)}</td>
+            <td class="px-3 py-2 text-right">₹${Number(s.prevCash || 0).toFixed(2)}</td>
+            <td class="px-3 py-2 text-right">₹${Number(s.itemSalesTotal || 0).toFixed(2)}</td>
+            <td class="px-3 py-2 text-right font-bold text-emerald-700">₹${Number(s.totalIncome || 0).toFixed(2)}</td>
+            <td class="px-3 py-2 text-right text-blue-800">₹${Number(s.totalUpi || 0).toFixed(2)}</td>
+            <td class="px-3 py-2 text-right text-amber-800">₹${Number(s.totalDue || 0).toFixed(2)}</td>
+            <td class="px-3 py-2 text-right text-red-700">₹${Number(s.otherExpense || 0).toFixed(2)}</td>
+            <td class="px-3 py-2 whitespace-nowrap">${supTxt}</td>
+            <td class="px-3 py-2 whitespace-nowrap">${partTxt}</td>
+            <td class="px-3 py-2 text-right font-extrabold text-biryani-red whitespace-nowrap">₹${Number(s.cashInHand || 0).toFixed(2)}</td>
+            <td class="px-3 py-2 text-center space-x-1 whitespace-nowrap no-print">
+              <button type="button" onclick="loadSettlementSheetByDate('${s.date}')" class="px-2 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded text-[11px] font-bold">Load</button>
+              <button type="button" onclick="deleteSettlementSheet('${s.date}')" class="admin-edit-delete-btn px-2 py-1 bg-red-50 hover:bg-red-100 text-red-700 rounded text-[11px] font-bold">Del</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
     }
     function printDailySalesSheet() {
       saveDailyClosingSheet(false);
@@ -1420,6 +1856,8 @@
           <div class="flex justify-between text-blue-900"><span>Less: Total UPI</span><span>-₹${s.totalUpi.toFixed(2)}</span></div>
           <div class="flex justify-between text-amber-900"><span>Less: Total Due</span><span>-₹${s.totalDue.toFixed(2)}</span></div>
           <div class="flex justify-between text-red-700"><span>Less: Total Other Expense</span><span>-₹${s.otherExpense.toFixed(2)}</span></div>
+          <div class="flex justify-between text-gray-800"><span>Less: Supplier Partial (${s.supplierName || '-'})</span><span>-₹${s.supplierPartialPayment.toFixed(2)}</span></div>
+          <div class="flex justify-between text-amber-900"><span>Less: Partner Partial (${s.partnerName || '-'})</span><span>-₹${s.partnerPartialPayment.toFixed(2)}</span></div>
           <div class="flex justify-between text-base font-extrabold text-biryani-red border-t-2 border-gray-800 pt-2"><span>CASH IN HAND</span><span>₹${s.cashInHand.toFixed(2)}</span></div>
         </div>
       `;
@@ -1456,6 +1894,10 @@
       if (!bill || !bodyEl || !modal) return; bodyEl.dataset.billId = bill.id;
       const rows = (bill.items || []).map(it => `<tr><td class="py-1.5 text-left">${it.name}</td><td class="py-1.5 text-right">${it.qty}</td><td class="py-1.5 text-right">₹${Number(it.price||0).toFixed(2)}</td><td class="py-1.5 text-right font-semibold">₹${Number(it.amount||0).toFixed(2)}</td></tr>`).join('');
       bodyEl.innerHTML = `<div class="text-center border-b border-gray-200 pb-3 mb-3"><h3 class="brand-font text-xl font-extrabold text-biryani-red">THE BIRYANI HOUSE</h3><p class="text-xs text-gray-600">Challange More, Krishnanagar, Nadia</p><p class="text-[11px] text-gray-400 mt-0.5">Bill #${bill.billNo} • Date: ${formatDateDDMMYYYY(bill.date)} • Mode: ${bill.paymentMode}</p></div><div class="flex justify-between text-xs text-gray-700 mb-3"><div><span class="font-bold">Customer:</span> ${bill.customerName}</div><div><span class="font-bold">Phone:</span> ${bill.customerPhone}</div></div><table class="w-full text-xs border-t border-b border-gray-200 mb-3"><thead class="text-gray-500 uppercase border-b border-gray-100"><tr><th class="py-1 text-left">Item</th><th class="py-1 text-right">Qty</th><th class="py-1 text-right">Rate</th><th class="py-1 text-right">Amt</th></tr></thead><tbody class="divide-y divide-gray-100">${rows}</tbody></table><div class="space-y-1 text-xs"><div class="flex justify-between"><span>Subtotal</span><span>₹${Number(bill.subtotal||0).toFixed(2)}</span></div><div class="flex justify-between"><span>Discount</span><span>-₹${Number(bill.discount||0).toFixed(2)}</span></div><div class="flex justify-between text-sm font-extrabold text-biryani-red border-t border-gray-200 pt-1"><span>Grand Total</span><span>₹${Number(bill.total||0).toFixed(2)}</span></div><div class="flex justify-between text-emerald-700 font-semibold"><span>Paid</span><span>₹${Number(bill.paid||0).toFixed(2)}</span></div><div class="flex justify-between text-gray-800 font-bold"><span>Balance Due</span><span>₹${Number(bill.due||0).toFixed(2)}</span></div></div>`;
+      const waPhoneEl = document.getElementById('waPhoneOverride');
+      if (waPhoneEl) waPhoneEl.value = bill.customerPhone || '';
+      const dueBtn = document.getElementById('waDueReminderBtn');
+      if (dueBtn) dueBtn.classList.toggle('hidden', Number(bill.due || 0) <= 0);
       modal.classList.remove('hidden');
     }
 
@@ -1473,6 +1915,57 @@
     function editStockItemMaster(idx) { if (!requireAdminForEditDelete('edit stock items')) return; const o = appState.stockItems[idx]; const u = prompt('Edit stock item:', o); if (u && u.trim()) { appState.stockItems[idx] = u.trim(); saveState(`Renamed stock item: ${o}`); } }
     function deleteStockItemMaster(idx) { if (!requireAdminForEditDelete('delete stock items')) return; openConfirmModal('Delete stock item?', () => { appState.stockItems.splice(idx, 1); saveState('Deleted stock item'); }); }
 
+    let _salesExpChart = null, _topItemsChart = null;
+    function renderDashboardCharts() {
+      if (typeof Chart === 'undefined') return;
+      const seCanvas = document.getElementById('salesExpenseChart');
+      const tiCanvas = document.getElementById('topItemsChart');
+      if (seCanvas) {
+        const dateSet = new Set();
+        (appState.bills || []).forEach(b => dateSet.add(b.date));
+        (appState.dailySalesEntries || []).forEach(x => dateSet.add(x.date));
+        (appState.expenseEntries || []).forEach(x => dateSet.add(x.date));
+        const dates = Array.from(dateSet).filter(Boolean).sort().slice(-7);
+        const labels = dates.length ? dates.map(formatDateDDMMYYYY) : ['No Data'];
+        const salesData = dates.length ? dates.map(d => (appState.bills||[]).filter(b=>b.date===d).reduce((s,b)=>s+Number(b.total||0),0) + (appState.dailySalesEntries||[]).filter(x=>x.date===d).reduce((s,x)=>s+Number(x.totalPrice||0),0)) : [0];
+        const expData = dates.length ? dates.map(d => (appState.expenseEntries||[]).filter(x=>x.date===d).reduce((s,x)=>s+Number(x.amount||0),0) + (appState.stockEntries||[]).filter(x=>x.date===d).reduce((s,x)=>s+Number(x.debit||0),0)) : [0];
+        if (_salesExpChart) _salesExpChart.destroy();
+        _salesExpChart = new Chart(seCanvas, {
+          type: 'bar',
+          data: { labels, datasets: [{ label: 'Sales (₹)', data: salesData, backgroundColor: '#10B981', borderRadius: 6 }, { label: 'Expense (₹)', data: expData, backgroundColor: '#B91C1C', borderRadius: 6 }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+        });
+      }
+      if (tiCanvas) {
+        const counts = {};
+        (appState.bills || []).forEach(b => (b.items || []).forEach(it => { counts[it.name] = (counts[it.name] || 0) + Number(it.qty || 0); }));
+        (appState.dailySalesEntries || []).forEach(x => { counts[x.menuItem] = (counts[x.menuItem] || 0) + Number(x.qty || 0); });
+        const sorted = Object.entries(counts).sort((a,b) => b[1] - a[1]).slice(0, 6);
+        if (_topItemsChart) _topItemsChart.destroy();
+        _topItemsChart = new Chart(tiCanvas, {
+          type: 'doughnut',
+          data: {
+            labels: sorted.length ? sorted.map(x => x[0]) : ['No Sales Yet'],
+            datasets: [{ data: sorted.length ? sorted.map(x => x[1]) : [1], backgroundColor: ['#B91C1C', '#D97706', '#10B981', '#2563EB', '#7C3AED', '#6B7280'] }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+        });
+      }
+    }
+    function renderLowStockAlert() {
+      const banner = document.getElementById('lowStockAlertBanner');
+      if (!banner) return;
+      const totals = {};
+      (appState.stockEntries || []).forEach(x => { totals[x.item] = (totals[x.item] || 0) + Number(x.qty || 0); });
+      const lowItems = Object.entries(totals).filter(([, qty]) => qty > 0 && qty <= 2).map(([name, qty]) => `${name} (${qty})`);
+      if (lowItems.length) {
+        banner.innerHTML = `<span>⚠️ Low Stock Alert:</span> <span class="font-semibold">${lowItems.join(', ')}</span>`;
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
     function renderAll() {
       const kpi = document.getElementById('kpiCardsContainer');
       if (kpi) {
@@ -1483,13 +1976,13 @@
       if (logList) logList.innerHTML = (appState.activityLog||[]).length ? appState.activityLog.map(l=>`<div class="px-5 py-2.5 flex items-center justify-between text-xs"><div><span class="font-bold text-biryani-red">${l.by}</span> — <span>${l.message}</span></div><span class="text-gray-400 whitespace-nowrap ml-2">${l.time}</span></div>`).join('') : `<div class="px-5 py-8 text-center text-xs text-gray-400">No activity recorded yet.</div>`;
       document.getElementById('recentBillsCount').textContent = `${appState.bills.length} bills`;
       document.getElementById('recentBillsTableBody').innerHTML = appState.bills.length ? appState.bills.map(b=>`<tr><td class="px-4 py-3 font-bold">#${b.billNo}</td><td class="px-4 py-3">${b.date}</td><td class="px-4 py-3"><div class="font-semibold">${b.customerName}</div><div class="text-xs text-gray-500">${b.customerPhone}</div></td><td class="px-4 py-3">${b.paymentMode}</td><td class="px-4 py-3 text-right font-bold">₹${b.total.toFixed(2)}</td><td class="px-4 py-3 text-right text-emerald-700">₹${b.paid.toFixed(2)}</td><td class="px-4 py-3 text-right ${b.due>0?'text-biryani-red font-bold':'text-gray-400'}">₹${b.due.toFixed(2)}</td><td class="px-4 py-3 text-center space-x-1 whitespace-nowrap"><button onclick="openInvoiceModal('${b.id}')" class="px-2 py-1 bg-biryani-red text-white rounded-lg text-xs font-bold">Print</button><button onclick="editBill('${b.id}')" class="admin-edit-delete-btn px-2 py-1 bg-amber-100 text-amber-900 rounded-lg text-xs font-bold">Edit</button><button onclick="deleteRecord('bills','${b.id}','Bill #${b.billNo}')" class="admin-edit-delete-btn px-2 py-1 bg-gray-100 text-red-700 rounded-lg text-xs font-bold">Del</button></td></tr>`).join('') : `<tr><td colspan="8" class="px-4 py-8 text-center text-xs text-gray-400">No customer bills created yet.</td></tr>`;
-      renderCustomerDues(); populateDailySalesMenuDropdown();
+      renderCustomerDues(); populateDailySalesMenuDropdown(); populateDailySettlementEntityDropdowns();
       const sheetDate = getSelectedDailySheetDate();
       const filteredDS = (appState.dailySalesEntries||[]).filter(x=>x.date === sheetDate);
       if (document.getElementById('dsSheetDateBadge')) document.getElementById('dsSheetDateBadge').textContent = formatDateDDMMYYYY(sheetDate);
       document.getElementById('dailySalesCountBadge').textContent = `${filteredDS.length} items`;
       document.getElementById('dailySalesTableBody').innerHTML = filteredDS.length ? filteredDS.map(x=>`<tr><td class="px-3 py-2 font-semibold">${x.menuItem}</td><td class="px-3 py-2 text-right">₹${Number(x.unitPrice||0).toFixed(2)}</td><td class="px-3 py-2 text-right">${x.qty||1}</td><td class="px-3 py-2 text-right text-amber-700">₹${Number(x.discount||0).toFixed(2)}</td><td class="px-3 py-2 text-right font-bold text-emerald-700">₹${Number(x.totalPrice||0).toFixed(2)}</td><td class="px-3 py-2 text-center space-x-1 whitespace-nowrap no-print"><button onclick="editDailySalesEntry('${x.id}')" class="admin-edit-delete-btn px-2 py-0.5 bg-amber-100 text-amber-900 rounded text-xs font-bold">Edit</button><button onclick="deleteRecord('dailySalesEntries','${x.id}','Sale ${x.menuItem}')" class="admin-edit-delete-btn px-2 py-0.5 bg-red-50 text-red-700 rounded text-xs font-bold">Del</button></td></tr>`).join('') : `<tr><td colspan="6" class="px-4 py-6 text-center text-xs text-gray-400">No items added for ${formatDateDDMMYYYY(sheetDate)}.</td></tr>`;
-      recalcDailyCashSettlement();
+      recalcDailyCashSettlement(); renderDailySettlementHistory();
       const fStock = (appState.stockEntries||[]).filter(x=>matchesSEPeriod(x.date)), fExp = (appState.expenseEntries||[]).filter(x=>matchesSEPeriod(x.date)), sv = fStock.reduce((s,x)=>s+Number(x.credit||x.debit||0),0), ev = fExp.reduce((s,x)=>s+Number(x.amount||0),0);
       document.getElementById('summaryStockTotal').textContent = `₹${sv.toFixed(2)}`; document.getElementById('summaryExpenseTotal').textContent = `₹${ev.toFixed(2)}`; document.getElementById('summaryCombinedTotal').textContent = `₹${(sv+ev).toFixed(2)}`;
       document.getElementById('stockCountBadge').textContent = `${fStock.length} entries`;
@@ -1512,6 +2005,7 @@
       const bankClosing = (appState.bankTxs||[]).reduce((s,x)=>s+Number(x.opening||0)+Number(x.credit||0)-Number(x.debit||0)-Number(x.charges||0),0);
       document.getElementById('bankSummaryDisplay').textContent = `Closing Balance: ₹${bankClosing.toFixed(2)}`;
       document.getElementById('bankTableBody').innerHTML = (appState.bankTxs||[]).map(x=>`<tr><td class="px-4 py-2">${x.date}</td><td class="px-4 py-2 text-right">₹${Number(x.opening||0).toFixed(2)}</td><td class="px-4 py-2 text-right text-emerald-700">₹${Number(x.credit||0).toFixed(2)}</td><td class="px-4 py-2 text-right text-red-600">₹${Number(x.debit||0).toFixed(2)}</td><td class="px-4 py-2 text-right">₹${Number(x.charges||0).toFixed(2)}</td><td class="px-4 py-2 text-right font-bold text-emerald-700">₹${(Number(x.opening||0)+Number(x.credit||0)-Number(x.debit||0)-Number(x.charges||0)).toFixed(2)}</td><td class="px-4 py-2">${x.remarks||''}</td><td class="px-4 py-2 text-center no-print"><button onclick="deleteRecord('bankTxs','${x.id}','Bank Entry')" class="admin-edit-delete-btn text-red-600 font-bold">Del</button></td></tr>`).join('');
+      renderDashboardCharts(); renderLowStockAlert();
       syncAdminBackupUI(); syncAdminEditDeleteUI();
     }
 
