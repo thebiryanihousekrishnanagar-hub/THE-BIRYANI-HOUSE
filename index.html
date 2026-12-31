@@ -265,14 +265,14 @@
           <button type="button" data-tab="billing" onclick="switchTab('billing')" class="mobile-tab-btn px-3 py-2 rounded-lg text-xs font-bold whitespace-nowrap bg-biryani-red text-white shadow-sm">New Bill</button>
           <button type="button" data-tab="dailySales" onclick="switchTab('dailySales')" class="mobile-tab-btn px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap bg-gray-800 text-gray-200 hover:bg-gray-700">Daily Sales</button>
           <button type="button" data-tab="customerDue" onclick="switchTab('customerDue')" class="mobile-tab-btn px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap bg-gray-800 text-gray-200 hover:bg-gray-700">Customer Due</button>
-          <button type="button" data-tab="dashboard" onclick="switchTab('dashboard')" class="mobile-tab-btn px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap bg-gray-800 text-gray-200 hover:bg-gray-700 flex items-center gap-1"><span>Dashboard</span><span class="tab-lock-badge text-[10px]">🔒</span></button>
+          <button type="button" data-tab="dashboard" onclick="switchTab('dashboard')" class="mobile-tab-btn hidden px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap bg-gray-800 text-gray-200 hover:bg-gray-700 flex items-center gap-1"><span>Dashboard</span><span class="tab-lock-badge hidden text-[10px]">🔒</span></button>
           <button type="button" data-tab="stockExpense" onclick="switchTab('stockExpense')" class="mobile-tab-btn px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap bg-gray-800 text-gray-200 hover:bg-gray-700 flex items-center gap-1"><span>Stock</span></button>
-          <button type="button" data-tab="ledgers" onclick="switchTab('ledgers')" class="mobile-tab-btn px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap bg-gray-800 text-gray-200 hover:bg-gray-700 flex items-center gap-1"><span>Ledgers</span><span class="tab-lock-badge text-[10px]">🔒</span></button>
-          <button type="button" data-tab="bank" onclick="switchTab('bank')" class="mobile-tab-btn px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap bg-gray-800 text-gray-200 hover:bg-gray-700 flex items-center gap-1"><span>Bank</span><span class="tab-lock-badge text-[10px]">🔒</span></button>
-          <button type="button" data-tab="reports" onclick="switchTab('reports')" class="mobile-tab-btn px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap bg-gray-800 text-gray-200 hover:bg-gray-700 flex items-center gap-1"><span>Reports</span><span class="tab-lock-badge text-[10px]">🔒</span></button>
-          <button type="button" data-tab="staffPayroll" onclick="switchTab('staffPayroll')" class="mobile-tab-btn px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap bg-gray-800 text-gray-200 hover:bg-gray-700 flex items-center gap-1"><span>Staff</span><span class="tab-lock-badge text-[10px]">🔒</span></button>
-          <button type="button" data-tab="master" onclick="switchTab('master')" class="mobile-tab-btn px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap bg-gray-800 text-gray-200 hover:bg-gray-700 flex items-center gap-1"><span>Master</span><span class="tab-lock-badge text-[10px]">🔒</span></button>
-          <button type="button" data-tab="settings" onclick="switchTab('settings')" class="mobile-tab-btn px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap bg-gray-800 text-gray-200 hover:bg-gray-700 flex items-center gap-1"><span>Sync & PIN</span><span class="tab-lock-badge text-[10px]">🔒</span></button>
+          <button type="button" data-tab="ledgers" onclick="switchTab('ledgers')" class="mobile-tab-btn hidden px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap bg-gray-800 text-gray-200 hover:bg-gray-700 flex items-center gap-1"><span>Ledgers</span><span class="tab-lock-badge hidden text-[10px]">🔒</span></button>
+          <button type="button" data-tab="bank" onclick="switchTab('bank')" class="mobile-tab-btn hidden px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap bg-gray-800 text-gray-200 hover:bg-gray-700 flex items-center gap-1"><span>Bank</span><span class="tab-lock-badge hidden text-[10px]">🔒</span></button>
+          <button type="button" data-tab="reports" onclick="switchTab('reports')" class="mobile-tab-btn hidden px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap bg-gray-800 text-gray-200 hover:bg-gray-700 flex items-center gap-1"><span>Reports</span><span class="tab-lock-badge hidden text-[10px]">🔒</span></button>
+          <button type="button" data-tab="staffPayroll" onclick="switchTab('staffPayroll')" class="mobile-tab-btn hidden px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap bg-gray-800 text-gray-200 hover:bg-gray-700 flex items-center gap-1"><span>Staff</span><span class="tab-lock-badge hidden text-[10px]">🔒</span></button>
+          <button type="button" data-tab="master" onclick="switchTab('master')" class="mobile-tab-btn hidden px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap bg-gray-800 text-gray-200 hover:bg-gray-700 flex items-center gap-1"><span>Master</span><span class="tab-lock-badge hidden text-[10px]">🔒</span></button>
+          <button type="button" data-tab="settings" onclick="switchTab('settings')" class="mobile-tab-btn hidden px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap bg-gray-800 text-gray-200 hover:bg-gray-700 flex items-center gap-1"><span>Sync & PIN</span><span class="tab-lock-badge hidden text-[10px]">🔒</span></button>
         </div>
       </nav>
 
@@ -1596,9 +1596,12 @@
         else { badge.classList.remove('hidden'); badge.textContent = sessionUnlockedProtected ? '🔓' : '🔒'; }
       });
       document.querySelectorAll('#mobileTabStrip .mobile-tab-btn').forEach(btn => {
-        const tab = btn.dataset.tab, badge = btn.querySelector('.tab-lock-badge'); if (!badge) return;
-        if (!isTabProtected(tab)) badge.classList.add('hidden');
-        else if (isMgr) { badge.classList.remove('hidden'); badge.textContent = '🚫'; }
+        const tab = btn.dataset.tab, badge = btn.querySelector('.tab-lock-badge');
+        const protectedTab = isTabProtected(tab);
+        btn.classList.toggle('hidden', isMgr && protectedTab);
+        if (!badge) return;
+        if (!protectedTab) badge.classList.add('hidden');
+        else if (isMgr) badge.classList.add('hidden');
         else { badge.classList.remove('hidden'); badge.textContent = sessionUnlockedProtected ? '🔓' : '🔒'; }
       });
     }
