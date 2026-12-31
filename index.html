@@ -35,6 +35,7 @@
   <style>
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    #mobileTabStrip .mobile-tab-btn.hidden { display: none !important; }
     .print-only { display: none; }
     @keyframes pinShake {
       0%, 100% { transform: translateX(0); }
@@ -702,13 +703,13 @@
                   <span>Expense Title / Category</span>
                 </label>
               </div>
-              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Date</label><input type="date" id="expenseDate" value="2027-01-01" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white" /></div>
+              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Date</label><input type="date" id="expenseDate" value="2027-01-01" required onchange="syncExpenseFromStock();" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white" /></div>
               <div id="expenseItemWrap"><label class="block text-xs font-semibold text-gray-600 mb-1">Item Name</label><select id="expenseItemSelect" required onchange="toggleExpenseMeatFields(); syncExpenseWeightFromStock(); syncExpenseRateFromStock();" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-biryani-red outline-none"></select></div>
               <div id="expenseTitleWrap" class="hidden"><label class="block text-xs font-semibold text-gray-600 mb-1">Expense Title / Category *</label><input type="text" id="expenseTitle" placeholder="e.g. Gas Cylinder, Staff Tea, Transport" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-biryani-red outline-none" /></div>
               <div id="expensePiecesWrap" class="hidden"><label class="block text-xs font-semibold text-red-900 mb-1">Total No of Expense Pieces</label><input type="number" id="expensePieces" min="0" step="1" placeholder="e.g. 30" oninput="calcExpenseMeatMetrics()" class="w-full px-3 py-2 border border-red-300 rounded-xl text-sm bg-white font-semibold focus:ring-2 focus:ring-biryani-red outline-none" /></div>
               <div id="expenseWeightPerPieceWrap" class="hidden"><label class="block text-xs font-semibold text-red-900 mb-1">Weight of Per Piece</label><input type="text" id="expenseWeightPerPiece" readonly value="-" class="w-full px-3 py-2 border border-red-200 rounded-xl text-sm bg-red-50 font-extrabold text-red-950" /></div>
               <div id="expenseTotalWeightWrap" class="hidden"><label class="block text-xs font-semibold text-amber-900 mb-1">Total Weight of Expense</label><input type="text" id="expenseTotalWeight" readonly value="-" class="w-full px-3 py-2 border border-amber-200 rounded-xl text-sm bg-amber-100/80 font-extrabold text-amber-950" /></div>
-              <div id="expenseQtyWrap"><label class="block text-xs font-semibold text-gray-600 mb-1">Quantity</label><input type="number" id="expenseQty" min="0" step="0.01" value="1" oninput="calcExpenseLineTotal()" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white" /></div>
+              <div id="expenseQtyWrap"><label class="block text-xs font-semibold text-gray-600 mb-1">Quantity</label><input type="number" id="expenseQty" min="0" step="0.01" value="0" oninput="calcExpenseLineTotal()" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white" /></div>
               <div id="expenseUnitWrap"><label class="block text-xs font-semibold text-gray-600 mb-1">Unit</label><select id="expenseUnit" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white"><option value="Pcs">Pcs</option><option value="Kg">Kg</option><option value="L">L</option></select></div>
               <div><label class="block text-xs font-semibold text-gray-600 mb-1">Rate / Unit (₹)</label><div class="flex gap-1.5"><input type="number" id="expenseRate" min="0" step="0.01" value="0" oninput="calcExpenseLineTotal()" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white" /><button type="button" onclick="calcExpenseLineTotal()" class="px-2.5 py-2 bg-biryani-red hover:bg-biryani-dark text-white rounded-xl text-[11px] font-bold whitespace-nowrap">Rate/Unit</button></div></div>
               <div><label class="block text-xs font-semibold text-gray-600 mb-1">Total Expense Amount (₹) *</label><input type="number" id="expenseAmount" min="0" step="0.01" value="0" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white font-bold text-biryani-red focus:ring-2 focus:ring-biryani-red outline-none" /></div>
@@ -1551,12 +1552,7 @@
     }
     function resetIdleSlideshowTimer() {
       clearTimeout(idleSlideshowTimer);
-      idleSlideshowTimer = setTimeout(() => {
-        const overlay = document.getElementById('welcomeSlideshowOverlay');
-        const anyModalOpen = ['welcomeProfileLoginModal', 'pinLockModal', 'confirmModal', 'paymentModal', 'invoiceModal'].some(id => { const m = document.getElementById(id); return m && !m.classList.contains('hidden'); });
-        if (overlay && overlay.classList.contains('hidden') && !anyModalOpen) startWelcomeSlideshow();
-        else resetIdleSlideshowTimer();
-      }, IDLE_SLIDESHOW_MS);
+      idleSlideshowTimer = null;
     }
     ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(evt => window.addEventListener(evt, resetIdleSlideshowTimer, { passive: true }));
 
@@ -1598,7 +1594,9 @@
       document.querySelectorAll('#mobileTabStrip .mobile-tab-btn').forEach(btn => {
         const tab = btn.dataset.tab, badge = btn.querySelector('.tab-lock-badge');
         const protectedTab = isTabProtected(tab);
-        btn.classList.toggle('hidden', isMgr && protectedTab);
+        const shouldHide = isMgr && protectedTab;
+        btn.classList.toggle('hidden', shouldHide);
+        btn.style.display = shouldHide ? 'none' : '';
         if (!badge) return;
         if (!protectedTab) badge.classList.add('hidden');
         else if (isMgr) badge.classList.add('hidden');
@@ -2944,16 +2942,53 @@
       return null;
     }
 
-    function syncExpenseRateFromStock() {
+    function getStockEntryForDateAndItem(dateStr, itemName) {
+      if (!itemName) return null;
+      const target = String(itemName).trim().toUpperCase();
+      const entries = appState.stockEntries || [];
+      if (dateStr) {
+        for (let i = 0; i < entries.length; i++) {
+          const e = entries[i];
+          if (e && e.date === dateStr && String(e.item || '').trim().toUpperCase() === target) {
+            return e;
+          }
+        }
+      }
+      for (let i = 0; i < entries.length; i++) {
+        const e = entries[i];
+        if (e && String(e.item || '').trim().toUpperCase() === target) {
+          return e;
+        }
+      }
+      return null;
+    }
+
+    function syncExpenseFromStock() {
       const itemName = document.getElementById('expenseItemSelect')?.value || '';
+      const dateStr = document.getElementById('expenseDate')?.value || '';
+      const unitEl = document.getElementById('expenseUnit');
       const rateEl = document.getElementById('expenseRate');
-      if (!rateEl) return;
-      if (!isMeatStockItem(itemName)) return;
-      const stockRate = getLatestStockRateForItem(itemName);
-      if (stockRate !== null && stockRate > 0) {
-        rateEl.value = Number(stockRate).toFixed(2);
+      if (!itemName) return;
+      const stockEntry = getStockEntryForDateAndItem(dateStr, itemName);
+      if (stockEntry) {
+        if (unitEl && stockEntry.unit) {
+          unitEl.value = stockEntry.unit;
+        }
+        if (rateEl) {
+          let r = Number(stockEntry.rate || 0);
+          if (r <= 0) {
+            const q = Number(stockEntry.qty || 0);
+            const a = Number(stockEntry.credit || 0) || Number(stockEntry.debit || 0);
+            if (q > 0 && a > 0) r = a / q;
+          }
+          if (r > 0) rateEl.value = r.toFixed(2);
+        }
       }
       calcExpenseLineTotal();
+    }
+
+    function syncExpenseRateFromStock() {
+      syncExpenseFromStock();
     }
 
     function setExpenseEntryType(type) {
@@ -3059,7 +3094,7 @@
       calcExpenseLineTotal();
     }
 
-    function resetExpenseForm() { document.getElementById('expenseForm')?.reset(); document.getElementById('editingExpenseId').value = ''; document.getElementById('expenseFormTitle').textContent = 'Add Daily Expense Entry'; document.getElementById('expenseSubmitBtn').textContent = 'Save Daily Expense'; applyContinuousDateDefaults(); setExpenseEntryType('item'); }
+    function resetExpenseForm() { document.getElementById('expenseForm')?.reset(); document.getElementById('editingExpenseId').value = ''; document.getElementById('expenseFormTitle').textContent = 'Add Daily Expense Entry'; document.getElementById('expenseSubmitBtn').textContent = 'Save Daily Expense'; const eq = document.getElementById('expenseQty'); if (eq) eq.value = '0'; const ea = document.getElementById('expenseAmount'); if (ea) ea.value = '0'; applyContinuousDateDefaults(); setExpenseEntryType('item'); }
     function editStockEntry(id) { if (!requireAdminForEditDelete('edit stock entries')) return; const e = (appState.stockEntries||[]).find(x=>x.id===id); if (!e) return; setStockExpenseMode('stock'); document.getElementById('editingStockId').value = e.id; document.getElementById('stockDate').value = e.date; document.getElementById('stockItemSelect').value = e.item; document.getElementById('stockQty').value = e.qty; document.getElementById('stockUnit').value = e.unit; document.getElementById('stockRate').value = e.rate; document.getElementById('stockCredit').value = e.credit; if (document.getElementById('stockDebit')) document.getElementById('stockDebit').value = e.debit || 0; document.getElementById('stockRemarks').value = e.remarks||''; toggleMeatPieceFields(); if (document.getElementById('stockPieces')) document.getElementById('stockPieces').value = e.pieces || ''; calcMeatPerPieceMetrics(); }
     function editExpenseEntry(id) { if (!requireAdminForEditDelete('edit expense entries')) return; const e = (appState.expenseEntries||[]).find(x=>x.id===id); if (!e) return; setStockExpenseMode('expense'); document.getElementById('editingExpenseId').value = e.id; document.getElementById('expenseDate').value = e.date; if (e.item) { setExpenseEntryType('item'); if (document.getElementById('expenseItemSelect')) document.getElementById('expenseItemSelect').value = e.item; document.getElementById('expenseTitle').value = e.title || e.item; } else { setExpenseEntryType('title'); document.getElementById('expenseTitle').value = e.title || ''; } document.getElementById('expenseQty').value = e.qty; document.getElementById('expenseUnit').value = e.unit; document.getElementById('expenseRate').value = e.rate; document.getElementById('expenseAmount').value = e.amount; if (document.getElementById('expenseMode')) document.getElementById('expenseMode').value = e.mode || 'Cash'; document.getElementById('expenseRemarks').value = e.remarks||''; toggleExpenseMeatFields(); if (document.getElementById('expensePieces')) document.getElementById('expensePieces').value = e.pieces || ''; calcExpenseMeatMetrics(); }
     function addStockItemMaster(e) { e.preventDefault(); const n = (document.getElementById('newStockItemName')?.value||'').trim(); if (!n) return; appState.stockItems.push(n); document.getElementById('newStockItemName').value=''; saveState(`Added stock item: ${n}`); }
