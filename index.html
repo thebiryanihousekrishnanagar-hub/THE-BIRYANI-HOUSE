@@ -119,6 +119,19 @@
 </head>
 <body class="bg-gray-100 text-gray-800 font-sans antialiased">
 
+  <!-- Duplicate Item Center Modal -->
+  <div id="duplicateItemModal" class="fixed inset-0 bg-black/65 z-[250] hidden flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border-2 border-biryani-red text-center space-y-4">
+      <div class="w-14 h-14 mx-auto rounded-full bg-red-100 text-biryani-red flex items-center justify-center text-3xl font-extrabold">!</div>
+      <h4 class="text-xl font-extrabold text-biryani-red">Duplicate Entry Alert</h4>
+      <p id="duplicateItemModalMessage" class="text-base sm:text-lg font-bold text-gray-900 leading-snug">You have already included it, Please check.</p>
+      <div class="flex flex-wrap justify-center gap-2 pt-2">
+        <button type="button" id="duplicateEditBtn" onclick="editDuplicateFromModal()" class="hidden px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-sm font-bold shadow">Edit Existing</button>
+        <button type="button" onclick="closeDuplicateItemModal()" class="px-7 py-2.5 bg-biryani-red hover:bg-biryani-dark text-white rounded-xl text-sm font-extrabold shadow">Ok</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Container -->
   <div id="toastContainer" class="fixed bottom-4 right-4 z-[200] flex flex-col gap-2 pointer-events-none no-print"></div>
 
@@ -675,9 +688,10 @@
             </div>
             <form id="stockForm" novalidate class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-amber-50/50 border border-amber-200 rounded-2xl p-4">
               <input type="hidden" id="editingStockId" />
+              <div id="stockDupWarning" class="hidden"></div>
               <div class="sm:col-span-2 lg:col-span-4 flex items-center justify-between"><h4 class="text-sm font-bold text-amber-900" id="stockFormTitle">Add Stock Entry</h4><button type="button" onclick="resetStockForm()" class="text-xs text-gray-500 hover:text-biryani-red underline">Clear</button></div>
-              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Date</label><input type="date" id="stockDate" value="2027-01-01" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white" /></div>
-              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Item Name</label><select id="stockItemSelect" onchange="toggleMeatPieceFields(); calcMeatWeightPerPiece();" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-biryani-gold outline-none"></select></div>
+              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Date</label><input type="date" id="stockDate" value="2027-01-01" required onchange="checkStockExpenseDuplicateLive('stock');" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white" /></div>
+              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Item Name</label><select id="stockItemSelect" onchange="toggleMeatPieceFields(); calcMeatWeightPerPiece(); checkStockExpenseDuplicateLive('stock');" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-biryani-gold outline-none"></select></div>
               <div id="stockQtyWrap"><label class="block text-xs font-semibold text-gray-600 mb-1">Item Quantity</label><input type="number" id="stockQty" min="0" step="0.01" value="0" oninput="calcStockLineTotal(); calcMeatPerPieceMetrics();" required placeholder="e.g. 5" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-biryani-gold outline-none" /></div>
               <div id="stockPiecesWrap" class="hidden"><label class="block text-xs font-semibold text-amber-900 mb-1">No of Pieces</label><input type="number" id="stockPieces" min="1" step="1" placeholder="e.g. 40" oninput="calcMeatPerPieceMetrics()" class="w-full px-3 py-2 border border-amber-300 rounded-xl text-sm bg-white font-semibold focus:ring-2 focus:ring-biryani-gold outline-none" /></div>
               <div id="stockWeightPerPieceWrap" class="hidden"><label class="block text-xs font-semibold text-amber-900 mb-1">Weight of Per Piece</label><input type="text" id="stockWeightPerPiece" readonly value="-" class="w-full px-3 py-2 border border-amber-200 rounded-xl text-sm bg-amber-100/70 font-extrabold text-amber-950" /></div>
@@ -691,6 +705,7 @@
             </form>
             <form id="expenseForm" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-red-50/50 border border-red-200 rounded-2xl p-4">
               <input type="hidden" id="editingExpenseId" />
+              <div id="expenseDupWarning" class="hidden"></div>
               <div class="sm:col-span-2 lg:col-span-4 flex items-center justify-between"><h4 class="text-sm font-bold text-biryani-red" id="expenseFormTitle">Add Daily Expense Entry</h4><button type="button" onclick="resetExpenseForm()" class="text-xs text-gray-500 hover:text-biryani-red underline">Clear</button></div>
               <div class="sm:col-span-2 lg:col-span-4 flex flex-wrap items-center gap-4 bg-white border border-red-200 rounded-xl px-3.5 py-2">
                 <span class="text-xs font-bold text-gray-700">Expense Type:</span>
@@ -703,8 +718,8 @@
                   <span>Expense Title / Category</span>
                 </label>
               </div>
-              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Date</label><input type="date" id="expenseDate" value="2027-01-01" required onchange="syncExpenseFromStock();" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white" /></div>
-              <div id="expenseItemWrap"><label class="block text-xs font-semibold text-gray-600 mb-1">Item Name</label><select id="expenseItemSelect" required onchange="toggleExpenseMeatFields(); syncExpenseWeightFromStock(); syncExpenseRateFromStock();" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-biryani-red outline-none"></select></div>
+              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Date</label><input type="date" id="expenseDate" value="2027-01-01" required onchange="syncExpenseFromStock(); checkStockExpenseDuplicateLive('expense');" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white" /></div>
+              <div id="expenseItemWrap"><label class="block text-xs font-semibold text-gray-600 mb-1">Item Name</label><select id="expenseItemSelect" required onchange="toggleExpenseMeatFields(); syncExpenseWeightFromStock(); syncExpenseRateFromStock(); checkStockExpenseDuplicateLive('expense');" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-biryani-red outline-none"></select></div>
               <div id="expenseTitleWrap" class="hidden"><label class="block text-xs font-semibold text-gray-600 mb-1">Expense Title / Category *</label><input type="text" id="expenseTitle" placeholder="e.g. Gas Cylinder, Staff Tea, Transport" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-biryani-red outline-none" /></div>
               <div id="expensePiecesWrap" class="hidden"><label class="block text-xs font-semibold text-red-900 mb-1">Total No of Expense Pieces</label><input type="number" id="expensePieces" min="0" step="1" placeholder="e.g. 30" oninput="calcExpenseMeatMetrics()" class="w-full px-3 py-2 border border-red-300 rounded-xl text-sm bg-white font-semibold focus:ring-2 focus:ring-biryani-red outline-none" /></div>
               <div id="expenseWeightPerPieceWrap" class="hidden"><label class="block text-xs font-semibold text-red-900 mb-1">Weight of Per Piece</label><input type="text" id="expenseWeightPerPiece" readonly value="-" class="w-full px-3 py-2 border border-red-200 rounded-xl text-sm bg-red-50 font-extrabold text-red-950" /></div>
@@ -719,9 +734,10 @@
             </form>
             <form id="wastageForm" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-orange-50/60 border border-orange-200 rounded-2xl p-4">
               <input type="hidden" id="editingWastageId" />
+              <div id="wastageDupWarning" class="hidden"></div>
               <div class="sm:col-span-2 lg:col-span-4 flex items-center justify-between"><h4 class="text-sm font-bold text-orange-900" id="wastageFormTitle">Add Wastage / Spoilage Entry</h4><button type="button" onclick="resetWastageForm()" class="text-xs text-gray-500 hover:text-biryani-red underline">Clear</button></div>
-              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Date</label><input type="date" id="wastageDate" value="2027-01-01" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white" /></div>
-              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Item Name</label><select id="wastageItemSelect" required onchange="toggleWastageMeatFields(); syncWastageWeightFromStock(); syncWastageRateFromStock();" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-orange-500 outline-none"></select></div>
+              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Date</label><input type="date" id="wastageDate" value="2027-01-01" required onchange="checkStockExpenseDuplicateLive('wastage');" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white" /></div>
+              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Item Name</label><select id="wastageItemSelect" required onchange="toggleWastageMeatFields(); syncWastageWeightFromStock(); syncWastageRateFromStock(); checkStockExpenseDuplicateLive('wastage');" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-orange-500 outline-none"></select></div>
               <div id="wastagePiecesWrap" class="hidden"><label class="block text-xs font-semibold text-orange-900 mb-1">Total No of Wastage Pieces</label><input type="number" id="wastagePieces" min="0" step="1" placeholder="e.g. 5" oninput="calcWastageMeatMetrics()" class="w-full px-3 py-2 border border-orange-300 rounded-xl text-sm bg-white font-semibold focus:ring-2 focus:ring-orange-500 outline-none" /></div>
               <div id="wastageWeightPerPieceWrap" class="hidden"><label class="block text-xs font-semibold text-orange-900 mb-1">Weight of Per Wastage Piece</label><input type="text" id="wastageWeightPerPiece" readonly value="-" class="w-full px-3 py-2 border border-orange-200 rounded-xl text-sm bg-orange-100/70 font-extrabold text-orange-950" /></div>
               <div id="wastageTotalWeightWrap" class="hidden"><label class="block text-xs font-semibold text-amber-900 mb-1">Total Weight of Wastage</label><input type="text" id="wastageTotalWeight" readonly value="-" class="w-full px-3 py-2 border border-amber-200 rounded-xl text-sm bg-amber-100/80 font-extrabold text-amber-950" /></div>
@@ -735,17 +751,18 @@
             </form>
             <form id="closingStockForm" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-blue-50/60 border border-blue-200 rounded-2xl p-4">
               <input type="hidden" id="editingClosingId" />
+              <div id="closingDupWarning" class="hidden"></div>
               <div class="sm:col-span-2 lg:col-span-4 flex items-center justify-between">
                 <h4 class="text-sm font-bold text-blue-900" id="closingFormTitle">Record Daily Closing Stock (Unit)</h4>
                 <button type="button" onclick="resetClosingForm()" class="text-xs text-gray-500 hover:text-biryani-red underline">Clear</button>
               </div>
               <div>
                 <label class="block text-xs font-semibold text-gray-600 mb-1">Date</label>
-                <input type="date" id="closingDate" required onchange="autoFillClosingStockFromEntries()" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white" />
+                <input type="date" id="closingDate" required onchange="autoFillClosingStockFromEntries(); checkStockExpenseDuplicateLive('closing');" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white" />
               </div>
               <div>
                 <label class="block text-xs font-semibold text-gray-600 mb-1">Item Name</label>
-                <select id="closingItemSelect" required onchange="autoFillClosingStockFromEntries()" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none"></select>
+                <select id="closingItemSelect" required onchange="autoFillClosingStockFromEntries(); checkStockExpenseDuplicateLive('closing');" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none"></select>
               </div>
               <div>
                 <label class="block text-xs font-semibold text-gray-600 mb-1">Previous Stock</label>
@@ -1691,6 +1708,112 @@
     }
     window.addEventListener('online', updateOnlineStatus);
     window.addEventListener('offline', updateOnlineStatus);
+
+
+    let _pendingDuplicateEdit = null;
+    function showDuplicateCenterModal(message = 'You have already included it, Please check.', editFn = null, editId = '') {
+      _pendingDuplicateEdit = (typeof editFn === 'function' && editId) ? { editFn, editId } : null;
+      const modal = document.getElementById('duplicateItemModal');
+      const msgEl = document.getElementById('duplicateItemModalMessage');
+      const editBtn = document.getElementById('duplicateEditBtn');
+      if (msgEl) msgEl.textContent = message || DUPLICATE_MSG;
+      if (editBtn) editBtn.classList.toggle('hidden', !_pendingDuplicateEdit);
+      if (modal) modal.classList.remove('hidden');
+    }
+    function closeDuplicateItemModal() {
+      _pendingDuplicateEdit = null;
+      const modal = document.getElementById('duplicateItemModal');
+      if (modal) modal.classList.add('hidden');
+    }
+    function editDuplicateFromModal() {
+      const pending = _pendingDuplicateEdit;
+      closeDuplicateItemModal();
+      if (pending && typeof window[pending.editFn] === 'function') {
+        window[pending.editFn](pending.editId);
+      }
+    }
+    function hasDuplicateItemOnDate(collectionName, dateStr, itemName, editingId = '') {
+      const cleanDate = String(dateStr || '').trim();
+      const cleanItem = String(itemName || '').trim().toUpperCase();
+      if (!cleanDate || !cleanItem) return false;
+      const list = Array.isArray(appState[collectionName]) ? appState[collectionName] : [];
+      return list.some(row => {
+        if (!row) return false;
+        if (editingId && String(row.id) === String(editingId)) return false;
+        const rowDate = String(row.date || '').trim();
+        const rowItem = String(row.item || '').trim().toUpperCase();
+        return rowDate === cleanDate && rowItem === cleanItem;
+      });
+    }
+    const DUPLICATE_MSG = 'You have already included it, Please check.';
+    function getDuplicateMatch(collectionName, dateStr, itemName, editingId = '') {
+      const cleanDate = String(dateStr || '').trim();
+      const cleanItem = String(itemName || '').trim().toUpperCase();
+      if (!cleanDate || !cleanItem) return null;
+      const list = Array.isArray(appState[collectionName]) ? appState[collectionName] : [];
+      return list.find(row => {
+        if (!row) return false;
+        if (editingId && String(row.id) === String(editingId)) return false;
+        const rowDate = String(row.date || '').trim();
+        const rowItem = String(row.item || '').trim().toUpperCase();
+        return rowDate === cleanDate && rowItem === cleanItem;
+      }) || null;
+    }
+    function setDuplicateWarningBanner(bannerId, matchRow, collectionName, editFnName) {
+      const el = document.getElementById(bannerId);
+      if (!el) return;
+      if (!matchRow) {
+        el.classList.add('hidden');
+        el.innerHTML = '';
+        return;
+      }
+      const safeId = escHtml(matchRow.id);
+      const safeItem = escHtml(matchRow.item || '');
+      const safeDate = escHtml(formatDateDDMMYYYY(matchRow.date || ''));
+      el.className = 'sm:col-span-2 lg:col-span-4 p-3 rounded-xl bg-red-50 border border-red-300 text-xs font-bold text-biryani-red flex flex-wrap items-center justify-between gap-2';
+      el.innerHTML = `<span>⚠️ ${DUPLICATE_MSG} (${safeItem} • ${safeDate})</span><button type="button" onclick="${editFnName}('${safeId}')" class="px-3 py-1 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-[11px] font-bold shadow-sm">Edit Existing Entry</button>`;
+      el.classList.remove('hidden');
+    }
+    function checkStockExpenseDuplicateLive(mode) {
+      if (mode === 'stock') {
+        const d = document.getElementById('stockDate')?.value || '';
+        const item = document.getElementById('stockItemSelect')?.value || '';
+        const editId = document.getElementById('editingStockId')?.value || '';
+        const match = getDuplicateMatch('stockEntries', d, item, editId);
+        setDuplicateWarningBanner('stockDupWarning', match, 'stockEntries', 'editStockEntry');
+        if (match) showDuplicateCenterModal(DUPLICATE_MSG, 'editStockEntry', match.id);
+      } else if (mode === 'expense') {
+        const isTitleMode = Boolean(document.getElementById('expTypeTitleCheck')?.checked);
+        if (isTitleMode) {
+          setDuplicateWarningBanner('expenseDupWarning', null, 'expenseEntries', 'editExpenseEntry');
+          return;
+        }
+        const d = document.getElementById('expenseDate')?.value || '';
+        const item = document.getElementById('expenseItemSelect')?.value || '';
+        const editId = document.getElementById('editingExpenseId')?.value || '';
+        const match = getDuplicateMatch('expenseEntries', d, item, editId);
+        setDuplicateWarningBanner('expenseDupWarning', match, 'expenseEntries', 'editExpenseEntry');
+        if (match) showDuplicateCenterModal(DUPLICATE_MSG, 'editExpenseEntry', match.id);
+      } else if (mode === 'closing') {
+        const d = document.getElementById('closingDate')?.value || '';
+        const item = document.getElementById('closingItemSelect')?.value || '';
+        const editId = document.getElementById('editingClosingId')?.value || '';
+        const match = getDuplicateMatch('dailyStockClosings', d, item, editId);
+        setDuplicateWarningBanner('closingDupWarning', match, 'dailyStockClosings', 'editClosingEntry');
+        if (match) showDuplicateCenterModal(DUPLICATE_MSG, 'editClosingEntry', match.id);
+      } else if (mode === 'wastage') {
+        const d = document.getElementById('wastageDate')?.value || '';
+        const item = document.getElementById('wastageItemSelect')?.value || '';
+        const editId = document.getElementById('editingWastageId')?.value || '';
+        const match = getDuplicateMatch('wastageEntries', d, item, editId);
+        setDuplicateWarningBanner('wastageDupWarning', match, 'wastageEntries', 'editWastageEntry');
+        if (match) showDuplicateCenterModal(DUPLICATE_MSG, 'editWastageEntry', match.id);
+      }
+    }
+    function notifyDuplicateItemOnDate(tabLabel = '', editFn = '', editId = '') {
+      const msg = DUPLICATE_MSG;
+      showDuplicateCenterModal(msg, editFn, editId);
+    }
 
     function saveState(logMessage = '') {
       if (logMessage) { appState.activityLog.unshift({ id: uid(), time: new Date().toLocaleString(), by: currentProfile, message: logMessage }); appState.activityLog = appState.activityLog.slice(0, 50); }
@@ -3235,7 +3358,12 @@
       try {
         const editingId = document.getElementById('editingStockId')?.value || '';
         if (editingId && typeof requireAdminForEditDelete === 'function' && !requireAdminForEditDelete('edit stock entries')) return;
+        const stockDateVal = document.getElementById('stockDate')?.value || new Date().toISOString().slice(0, 10);
         const stockItemName = document.getElementById('stockItemSelect')?.value || '';
+        if (stockItemName && hasDuplicateItemOnDate('stockEntries', stockDateVal, stockItemName, editingId)) {
+          const _m = getDuplicateMatch('stockEntries', stockDateVal, stockItemName, editingId); notifyDuplicateItemOnDate('Add Stock', 'editStockEntry', _m?.id || '');
+          return;
+        }
         if (!stockItemName) {
           if (typeof showToast === 'function') showToast('Please select an Item Name.');
           return;
@@ -3279,7 +3407,12 @@
     document.getElementById('expenseForm')?.addEventListener('submit', e => {
       e.preventDefault(); const editingId = document.getElementById('editingExpenseId').value; if (editingId && !requireAdminForEditDelete('edit expense entries')) return;
       const isTitleMode = Boolean(document.getElementById('expTypeTitleCheck')?.checked);
+      const expDateVal = document.getElementById('expenseDate')?.value || getTodayISO();
       const expItemName = isTitleMode ? '' : (document.getElementById('expenseItemSelect')?.value || '');
+      if (!isTitleMode && expItemName && hasDuplicateItemOnDate('expenseEntries', expDateVal, expItemName, editingId)) {
+        const _m = getDuplicateMatch('expenseEntries', expDateVal, expItemName, editingId); notifyDuplicateItemOnDate('Daily Expense', 'editExpenseEntry', _m?.id || '');
+        return;
+      }
       const isMeatExp = !isTitleMode && isMeatStockItem(expItemName);
       const expPiecesVal = isMeatExp ? Math.max(0, Math.floor(Number(document.getElementById('expensePieces')?.value || 0))) : 0;
       const expWtPcEl = document.getElementById('expenseWeightPerPiece');
@@ -3439,7 +3572,12 @@
       e.preventDefault();
       const editingId = document.getElementById('editingWastageId').value;
       if (editingId && !requireAdminForEditDelete('edit wastage entries')) return;
+      const wDateVal = document.getElementById('wastageDate').value || getTodayISO();
       const wItemName = document.getElementById('wastageItemSelect').value;
+      if (wItemName && hasDuplicateItemOnDate('wastageEntries', wDateVal, wItemName, editingId)) {
+        const _m = getDuplicateMatch('wastageEntries', wDateVal, wItemName, editingId); notifyDuplicateItemOnDate('Wastage / Spoilage', 'editWastageEntry', _m?.id || '');
+        return;
+      }
       const isMeatW = isMeatStockItem(wItemName);
       const wPiecesVal = isMeatW ? Math.max(0, Math.floor(Number(document.getElementById('wastagePieces')?.value || 0))) : 0;
       const wWtPcEl = document.getElementById('wastageWeightPerPiece');
@@ -3649,7 +3787,12 @@
       e.preventDefault();
       const editingId = document.getElementById('editingClosingId').value;
       if (editingId && !requireAdminForEditDelete('edit opening & closing stock entries')) return;
+      const closingDateVal = document.getElementById('closingDate').value || getTodayISO();
       const closingItemName = document.getElementById('closingItemSelect').value;
+      if (closingItemName && hasDuplicateItemOnDate('dailyStockClosings', closingDateVal, closingItemName, editingId)) {
+        const _m = getDuplicateMatch('dailyStockClosings', closingDateVal, closingItemName, editingId); notifyDuplicateItemOnDate('Daily Opening & Closing Stock', 'editClosingEntry', _m?.id || '');
+        return;
+      }
       const isMeatClosing = isMeatStockItem(closingItemName);
       const entry = {
         id: editingId || uid(),
