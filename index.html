@@ -686,11 +686,22 @@
               <div class="bg-orange-50 border border-orange-200 rounded-xl p-3"><span class="block text-[10px] font-bold uppercase text-orange-800">Total Wastage Loss (Filtered)</span><span id="summaryWastageTotal" class="text-xl font-extrabold text-orange-900">₹0.00</span></div>
               <div class="bg-gray-50 border border-gray-200 rounded-xl p-3"><span class="block text-[10px] font-bold uppercase text-gray-600">Net Combined Outflow</span><span id="summaryCombinedTotal" class="text-xl font-extrabold text-gray-900">₹0.00</span></div>
             </div>
+            <!-- Common Entry Date Bar (synced across Add Stock, Daily Expense, Opening & Closing Stock, and Wastage) -->
+            <div class="mb-4 p-3.5 bg-amber-50 border border-amber-200 rounded-2xl flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-3">
+                <label for="stockCommonDate" class="text-xs font-extrabold uppercase tracking-wide text-amber-900 flex items-center gap-1.5">
+                  <svg class="w-4 h-4 text-biryani-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                  Common Entry Date:
+                </label>
+                <input type="date" id="stockCommonDate" value="2027-01-01" onchange="syncStockCommonDate(this.value)" class="px-3.5 py-2 border border-amber-300 rounded-xl text-sm font-bold bg-white text-gray-900 shadow-sm focus:ring-2 focus:ring-biryani-gold outline-none" />
+              </div>
+              <span class="text-[11px] font-semibold text-amber-800">Ei date-ti Add Stock, Daily Expense, Opening &amp; Closing Stock ebong Wastage — 4-te tab-ei ekshathe apply hobe.</span>
+            </div>
             <form id="stockForm" novalidate class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-amber-50/50 border border-amber-200 rounded-2xl p-4">
               <input type="hidden" id="editingStockId" />
               <div id="stockDupWarning" class="hidden"></div>
               <div class="sm:col-span-2 lg:col-span-4 flex items-center justify-between"><h4 class="text-sm font-bold text-amber-900" id="stockFormTitle">Add Stock Entry</h4><button type="button" onclick="resetStockForm()" class="text-xs text-gray-500 hover:text-biryani-red underline">Clear</button></div>
-              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Date</label><input type="date" id="stockDate" value="2027-01-01" required onchange="checkStockExpenseDuplicateLive('stock');" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white" /></div>
+              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Date</label><input type="date" id="stockDate" value="2027-01-01" required onchange="checkStockExpenseDuplicateLive('stock');" readonly title="Change date from Common Entry Date above" class="cursor-not-allowed opacity-80 w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-gray-100" /></div>
               <div><label class="block text-xs font-semibold text-gray-600 mb-1">Item Name</label><select id="stockItemSelect" onchange="toggleMeatPieceFields(); calcMeatWeightPerPiece(); checkStockExpenseDuplicateLive('stock');" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-biryani-gold outline-none"></select></div>
               <div id="stockQtyWrap"><label class="block text-xs font-semibold text-gray-600 mb-1">Item Quantity</label><input type="number" id="stockQty" min="0" step="0.01" value="0" oninput="calcStockLineTotal(); calcMeatPerPieceMetrics();" required placeholder="e.g. 5" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-biryani-gold outline-none" /></div>
               <div id="stockPiecesWrap" class="hidden"><label class="block text-xs font-semibold text-amber-900 mb-1">No of Pieces</label><input type="number" id="stockPieces" min="1" step="1" placeholder="e.g. 40" oninput="calcMeatPerPieceMetrics()" class="w-full px-3 py-2 border border-amber-300 rounded-xl text-sm bg-white font-semibold focus:ring-2 focus:ring-biryani-gold outline-none" /></div>
@@ -718,7 +729,7 @@
                   <span>Expense Title / Category</span>
                 </label>
               </div>
-              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Date</label><input type="date" id="expenseDate" value="2027-01-01" required onchange="syncExpenseFromStock(); checkStockExpenseDuplicateLive('expense');" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white" /></div>
+              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Date</label><input type="date" id="expenseDate" value="2027-01-01" required onchange="syncExpenseFromStock(); checkStockExpenseDuplicateLive('expense');" readonly title="Change date from Common Entry Date above" class="cursor-not-allowed opacity-80 w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-gray-100" /></div>
               <div id="expenseItemWrap"><label class="block text-xs font-semibold text-gray-600 mb-1">Item Name</label><select id="expenseItemSelect" required onchange="toggleExpenseMeatFields(); syncExpenseWeightFromStock(); syncExpenseRateFromStock(); checkStockExpenseDuplicateLive('expense');" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-biryani-red outline-none"></select></div>
               <div id="expenseTitleWrap" class="hidden"><label class="block text-xs font-semibold text-gray-600 mb-1">Expense Title / Category *</label><input type="text" id="expenseTitle" placeholder="e.g. Gas Cylinder, Staff Tea, Transport" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-biryani-red outline-none" /></div>
               <div id="expensePiecesWrap" class="hidden"><label class="block text-xs font-semibold text-red-900 mb-1">Total No of Expense Pieces</label><input type="number" id="expensePieces" min="0" step="1" placeholder="e.g. 30" oninput="calcExpenseMeatMetrics()" class="w-full px-3 py-2 border border-red-300 rounded-xl text-sm bg-white font-semibold focus:ring-2 focus:ring-biryani-red outline-none" /></div>
@@ -736,7 +747,7 @@
               <input type="hidden" id="editingWastageId" />
               <div id="wastageDupWarning" class="hidden"></div>
               <div class="sm:col-span-2 lg:col-span-4 flex items-center justify-between"><h4 class="text-sm font-bold text-orange-900" id="wastageFormTitle">Add Wastage / Spoilage Entry</h4><button type="button" onclick="resetWastageForm()" class="text-xs text-gray-500 hover:text-biryani-red underline">Clear</button></div>
-              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Date</label><input type="date" id="wastageDate" value="2027-01-01" required onchange="checkStockExpenseDuplicateLive('wastage');" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white" /></div>
+              <div><label class="block text-xs font-semibold text-gray-600 mb-1">Date</label><input type="date" id="wastageDate" value="2027-01-01" required onchange="checkStockExpenseDuplicateLive('wastage');" readonly title="Change date from Common Entry Date above" class="cursor-not-allowed opacity-80 w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-gray-100" /></div>
               <div><label class="block text-xs font-semibold text-gray-600 mb-1">Item Name</label><select id="wastageItemSelect" required onchange="toggleWastageMeatFields(); syncWastageWeightFromStock(); syncWastageRateFromStock(); checkStockExpenseDuplicateLive('wastage');" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white focus:ring-2 focus:ring-orange-500 outline-none"></select></div>
               <div id="wastagePiecesWrap" class="hidden"><label class="block text-xs font-semibold text-orange-900 mb-1">Total No of Wastage Pieces</label><input type="number" id="wastagePieces" min="0" step="1" placeholder="e.g. 5" oninput="calcWastageMeatMetrics()" class="w-full px-3 py-2 border border-orange-300 rounded-xl text-sm bg-white font-semibold focus:ring-2 focus:ring-orange-500 outline-none" /></div>
               <div id="wastageWeightPerPieceWrap" class="hidden"><label class="block text-xs font-semibold text-orange-900 mb-1">Weight of Per Wastage Piece</label><input type="text" id="wastageWeightPerPiece" readonly value="-" class="w-full px-3 py-2 border border-orange-200 rounded-xl text-sm bg-orange-100/70 font-extrabold text-orange-950" /></div>
@@ -758,7 +769,7 @@
               </div>
               <div>
                 <label class="block text-xs font-semibold text-gray-600 mb-1">Date</label>
-                <input type="date" id="closingDate" required onchange="autoFillClosingStockFromEntries(); checkStockExpenseDuplicateLive('closing');" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-white" />
+                <input type="date" id="closingDate" required onchange="autoFillClosingStockFromEntries(); checkStockExpenseDuplicateLive('closing');" readonly title="Change date from Common Entry Date above" class="cursor-not-allowed opacity-80 w-full px-3 py-2 border border-gray-300 rounded-xl text-sm bg-gray-100" />
               </div>
               <div>
                 <label class="block text-xs font-semibold text-gray-600 mb-1">Item Name</label>
@@ -834,18 +845,26 @@
               <button type="button" onclick="printStockExpenseReport('wastage')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-orange-100 hover:bg-orange-200 text-orange-900 transition">Wastage</button>
             </div>
           </div>
-          <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+          <div id="stockTransactionsCard" class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
             <div class="px-5 py-3 border-b border-gray-200 flex items-center justify-between bg-amber-50/40"><h4 class="font-bold text-gray-900 text-sm">Add Stock Transactions</h4><div class="flex items-center gap-2"><span class="text-xs font-semibold text-amber-800" id="stockCountBadge">0 entries</span><button type="button" onclick="printStockExpenseReport('stock')" class="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-[11px] font-bold shadow-sm no-print">Print</button></div></div>
             <div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="bg-gray-50 text-xs uppercase text-gray-600 border-b border-gray-200"><tr><th class="px-4 py-2.5">Date</th><th class="px-4 py-2.5">Item</th><th class="px-4 py-2.5">Qty / Unit / Rate</th><th class="px-4 py-2.5">No of Pieces</th><th class="px-4 py-2.5">Weight / Piece</th><th class="px-4 py-2.5 text-right">Price / Piece</th><th class="px-4 py-2.5 text-right">Credit (₹)</th><th class="px-4 py-2.5">By</th><th class="px-4 py-2.5 text-center no-print">Actions</th></tr></thead><tbody id="stockTableBody" class="divide-y divide-gray-100"></tbody></table></div>
           </div>
-          <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+          <div id="expenseTransactionsCard" class="hidden bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
             <div class="px-5 py-3 border-b border-gray-200 flex items-center justify-between bg-red-50/40"><h4 class="font-bold text-gray-900 text-sm">Daily Expense Transactions</h4><div class="flex items-center gap-2"><span class="text-xs font-semibold text-biryani-red" id="expenseCountBadge">0 entries</span><button type="button" onclick="printStockExpenseReport('expense')" class="px-2.5 py-1 bg-biryani-red hover:bg-biryani-dark text-white rounded-lg text-[11px] font-bold shadow-sm no-print">Print</button></div></div>
             <div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="bg-gray-50 text-xs uppercase text-gray-600 border-b border-gray-200"><tr><th class="px-4 py-2.5">Date</th><th class="px-4 py-2.5">Item / Expense Title</th><th class="px-4 py-2.5">Qty / Unit / Rate</th><th class="px-4 py-2.5">Pcs / Wt / Pc / Total Wt</th><th class="px-4 py-2.5">Mode</th><th class="px-4 py-2.5 text-right">Amount (₹)</th><th class="px-4 py-2.5">By</th><th class="px-4 py-2.5 text-center no-print">Actions</th></tr></thead><tbody id="expenseTableBody" class="divide-y divide-gray-100"></tbody></table></div>
           </div>
-          <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-            <div class="px-5 py-3 border-b border-gray-200 flex items-center justify-between bg-blue-50/60">
+          <div id="closingTransactionsCard" class="hidden bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-3 border-b border-gray-200 flex flex-wrap items-center justify-between gap-2 bg-blue-50/60">
               <h4 class="font-bold text-blue-950 text-sm">Daily Opening &amp; Closing Stock Transactions</h4>
-              <div class="flex items-center gap-2"><span class="text-xs font-semibold text-blue-800" id="closingCountBadge">0 entries</span><button type="button" onclick="printStockExpenseReport('closing')" class="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[11px] font-bold shadow-sm no-print">Print</button></div>
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="flex items-center gap-1 no-print">
+                  <button type="button" data-cfilter="all" onclick="setClosingQuickFilter('all')" class="closing-qf-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-blue-700 text-white">All</button>
+                  <button type="button" data-cfilter="chicken" onclick="setClosingQuickFilter('chicken')" class="closing-qf-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-blue-900 border border-blue-200 hover:bg-blue-100">Chicken Only</button>
+                  <button type="button" data-cfilter="mutton" onclick="setClosingQuickFilter('mutton')" class="closing-qf-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-blue-900 border border-blue-200 hover:bg-blue-100">Mutton Only</button>
+                </div>
+                <span class="text-xs font-semibold text-blue-800" id="closingCountBadge">0 entries</span>
+                <button type="button" onclick="printStockExpenseReport('closing')" class="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[11px] font-bold shadow-sm no-print">Print</button>
+              </div>
             </div>
             <div class="overflow-x-auto">
               <table class="w-full text-sm text-left">
@@ -869,7 +888,7 @@
               </table>
             </div>
           </div>
-          <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+          <div id="wastageTransactionsCard" class="hidden bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
             <div class="px-5 py-3 border-b border-gray-200 flex items-center justify-between bg-orange-50/60"><h4 class="font-bold text-orange-950 text-sm">Wastage / Spoilage Transactions</h4><div class="flex items-center gap-2"><span class="text-xs font-semibold text-orange-800" id="wastageCountBadge">0 entries</span><button type="button" onclick="printStockExpenseReport('wastage')" class="px-2.5 py-1 bg-orange-600 hover:bg-orange-700 text-white rounded-lg text-[11px] font-bold shadow-sm no-print">Print</button></div></div>
             <div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="bg-gray-50 text-xs uppercase text-gray-600 border-b border-gray-200"><tr><th class="px-4 py-2.5">Date</th><th class="px-4 py-2.5">Item</th><th class="px-4 py-2.5">Qty / Unit / Rate</th><th class="px-4 py-2.5 text-right">Wastage Pcs</th><th class="px-4 py-2.5">Reason</th><th class="px-4 py-2.5 text-right">Loss (₹)</th><th class="px-4 py-2.5">By</th><th class="px-4 py-2.5 text-center no-print">Actions</th></tr></thead><tbody id="wastageTableBody" class="divide-y divide-gray-100"></tbody></table></div>
           </div>
@@ -1082,7 +1101,7 @@
             </div>
             <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 space-y-4 lg:col-span-2">
               <h3 class="text-lg font-bold text-gray-900">Stock &amp; Expense Items Master</h3>
-              <form onsubmit="addStockItemMaster(event)" class="flex gap-2"><input type="text" id="newStockItemName" required placeholder="Add stock item name (e.g. CHICKEN (1))" class="flex-1 px-3 py-2 border border-gray-300 rounded-xl text-sm" /><button type="submit" class="px-5 py-2 bg-biryani-gold hover:bg-amber-700 text-white rounded-xl text-sm font-bold">Add Stock Item</button></form>
+              <form onsubmit="addStockItemMaster(event)" class="flex gap-2"><input type="text" id="newStockItemName" required placeholder="Add stock item name (e.g. CHICKEN)" class="flex-1 px-3 py-2 border border-gray-300 rounded-xl text-sm" /><button type="submit" class="px-5 py-2 bg-biryani-gold hover:bg-amber-700 text-white rounded-xl text-sm font-bold">Add Stock Item</button></form>
               <div id="masterStockItemList" class="flex flex-wrap gap-2 max-h-60 overflow-y-auto pt-1"></div>
             </div>
           </div>
@@ -1661,7 +1680,7 @@
       supplierTxs: [], partnerTxs: [], bankTxs: [], activityLog: [],
       suppliers: ['Krishnanagar Meat Shop', 'Spice Wholesale', 'Local Rice Trader'],
       partners: ['Arindam', 'Jhantu', 'Subho', 'Bani'],
-      stockItems: ['CHICKEN (1)', 'CHICKEN (2)', 'MUTTON', 'FIRE WOOD', 'RICE', 'KEORA WATER', 'ROSE WATER', 'ATTAR', 'CHILI POWDER', 'SALT', 'LOBONGO', 'BIRIYANI MASALA', 'REFINED OIL', 'MUSTARD OIL', 'GHEE', 'KHOYA KHEER', 'DOI', 'BUSH COLOUR', 'ATTA', 'JEERA GURA', 'DHONE GURA', 'TOMATO SAUCE', 'CHILI SAUCE', 'KAJU BADAM', 'BADAM', 'SUGAR', 'KASHMIRI CHILI POWDER', 'HALDI', 'POTATO', 'ONION', 'GINGER', 'GARLIC', '750ml CONTAINER'],
+      stockItems: ['CHICKEN', 'MUTTON', 'FIRE WOOD', 'RICE', 'KEORA WATER', 'ROSE WATER', 'ATTAR', 'CHILI POWDER', 'SALT', 'LOBONGO', 'BIRIYANI MASALA', 'REFINED OIL', 'MUSTARD OIL', 'GHEE', 'KHOYA KHEER', 'DOI', 'BUSH COLOUR', 'ATTA', 'JEERA GURA', 'DHONE GURA', 'TOMATO SAUCE', 'CHILI SAUCE', 'KAJU BADAM', 'BADAM', 'SUGAR', 'KASHMIRI CHILI POWDER', 'HALDI', 'POTATO', 'ONION', 'GINGER', 'GARLIC', '750ml CONTAINER'],
       menuItems: [
         { name: 'Mutton Biryani', price: 320 }, { name: 'Chicken Biryani', price: 200 },
         { name: 'Half Chicken Biryani', price: 140 }, { name: 'Potato Biryani', price: 100 },
@@ -1671,6 +1690,52 @@
       ]
     };
     let appState = (() => { try { const raw = localStorage.getItem('tbh_app_state_v1'); return raw ? { ...DEFAULT_STATE, ...JSON.parse(raw) } : { ...DEFAULT_STATE }; } catch (err) { return { ...DEFAULT_STATE }; } })();
+
+    function normalizeChickenItemName(name) {
+      const raw = String(name || '').trim();
+      if (/^CHICKEN\s*\(\s*[12]\s*\)$/i.test(raw)) return 'CHICKEN';
+      return raw;
+    }
+    function normalizeChickenStockData(stateObj) {
+      if (!stateObj || typeof stateObj !== 'object') return false;
+      let changed = false;
+      if (Array.isArray(stateObj.stockItems)) {
+        const seen = new Set();
+        const nextItems = [];
+        stateObj.stockItems.forEach(item => {
+          const norm = normalizeChickenItemName(item);
+          if (norm !== item) changed = true;
+          const key = norm.toUpperCase();
+          if (norm && !seen.has(key)) {
+            seen.add(key);
+            nextItems.push(norm);
+          } else if (seen.has(key)) {
+            changed = true;
+          }
+        });
+        if (!seen.has('CHICKEN')) {
+          nextItems.unshift('CHICKEN');
+          changed = true;
+        }
+        stateObj.stockItems = nextItems;
+      }
+      ['stockEntries', 'expenseEntries', 'wastageEntries', 'dailyStockClosings'].forEach(col => {
+        if (!Array.isArray(stateObj[col])) return;
+        stateObj[col].forEach(row => {
+          if (!row || !row.item) return;
+          const norm = normalizeChickenItemName(row.item);
+          if (norm !== row.item) {
+            row.item = norm;
+            changed = true;
+          }
+        });
+      });
+      return changed;
+    }
+    if (normalizeChickenStockData(appState)) {
+      try { localStorage.setItem('tbh_app_state_v1', JSON.stringify(appState)); } catch (err) {}
+    }
+
     function escHtml(v) {
       return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
@@ -2677,7 +2742,14 @@
       const sList = (appState.stockEntries || []).filter(x => matchesSEPeriod(x.date, period) && matchesSEItem(x.item));
       const eList = (appState.expenseEntries || []).filter(x => matchesSEPeriod(x.date, period) && matchesSEItem(x.item || x.title));
       const wList = (appState.wastageEntries || []).filter(x => matchesSEPeriod(x.date, period) && matchesSEItem(x.item));
-      const cList = (appState.dailyStockClosings || []).filter(x => matchesSEPeriod(x.date, period) && matchesSEItem(x.item));
+      const qfModePrint = window.closingQuickFilter || 'all';
+      const cList = (appState.dailyStockClosings || []).filter(x => {
+        if (!matchesSEPeriod(x.date, period) || !matchesSEItem(x.item)) return false;
+        const itemUpper = String(x.item || '').trim().toUpperCase();
+        if (section === 'closing' && qfModePrint === 'chicken') return itemUpper.includes('CHICKEN');
+        if (section === 'closing' && qfModePrint === 'mutton') return itemUpper.includes('MUTTON');
+        return true;
+      });
 
       const sTotal = sList.reduce((s, x) => s + Number(x.credit || x.debit || 0), 0);
       const eTotal = eList.reduce((s, x) => s + Number(x.amount || 0), 0);
@@ -2873,12 +2945,34 @@
       document.getElementById('expenseForm')?.classList.toggle('hidden', !isExp);
       document.getElementById('wastageForm')?.classList.toggle('hidden', !isWastage);
       document.getElementById('closingStockForm')?.classList.toggle('hidden', !isClosing);
+      document.getElementById('stockTransactionsCard')?.classList.toggle('hidden', !isStock);
+      document.getElementById('expenseTransactionsCard')?.classList.toggle('hidden', !isExp);
+      document.getElementById('wastageTransactionsCard')?.classList.toggle('hidden', !isWastage);
+      document.getElementById('closingTransactionsCard')?.classList.toggle('hidden', !isClosing);
       document.getElementById('stockModeBtn').className = isStock ? 'px-4 py-2 rounded-xl text-xs font-bold bg-biryani-gold text-white shadow' : 'px-4 py-2 rounded-xl text-xs font-bold bg-gray-100 text-gray-700';
       document.getElementById('expenseModeBtn').className = isExp ? 'px-4 py-2 rounded-xl text-xs font-bold bg-biryani-red text-white shadow' : 'px-4 py-2 rounded-xl text-xs font-bold bg-gray-100 text-gray-700';
       const wBtn = document.getElementById('wastageModeBtn');
       if (wBtn) wBtn.className = isWastage ? 'px-4 py-2 rounded-xl text-xs font-bold bg-orange-600 text-white shadow' : 'px-4 py-2 rounded-xl text-xs font-bold bg-gray-100 text-gray-700';
       const cBtn = document.getElementById('closingModeBtn');
       if (cBtn) cBtn.className = isClosing ? 'px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white shadow' : 'px-4 py-2 rounded-xl text-xs font-bold bg-gray-100 text-gray-700';
+      if (isClosing && typeof renderAll === 'function') {
+        renderAll();
+      }
+    }
+    window.closingQuickFilter = 'all';
+    function setClosingQuickFilter(mode) {
+      window.closingQuickFilter = mode || 'all';
+      const itemFilterEl = document.getElementById('stockItemFilter');
+      if (itemFilterEl && (mode === 'chicken' || mode === 'mutton') && itemFilterEl.value !== 'all') {
+        itemFilterEl.value = 'all';
+      }
+      document.querySelectorAll('.closing-qf-btn').forEach(btn => {
+        const active = btn.dataset.cfilter === window.closingQuickFilter;
+        btn.className = active
+          ? 'closing-qf-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-blue-700 text-white'
+          : 'closing-qf-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-blue-900 border border-blue-200 hover:bg-blue-100';
+      });
+      renderAll();
     }
     function setStockExpensePeriod(period) { currentSEPeriod = period; document.querySelectorAll('.se-period-btn').forEach(btn => { btn.className = btn.dataset.period === period ? 'se-period-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-900 text-white' : 'se-period-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-700'; }); renderAll(); }
     function getSelectedStockItemFilter() {
@@ -2888,7 +2982,9 @@
     function matchesSEItem(itemName) {
       const filterItem = getSelectedStockItemFilter();
       if (!filterItem || filterItem === 'all') return true;
-      return String(itemName || '').trim().toUpperCase() === filterItem.toUpperCase();
+      const normItem = (typeof normalizeChickenItemName === 'function' ? normalizeChickenItemName(itemName) : String(itemName || '').trim()).toUpperCase();
+      const normFilter = (typeof normalizeChickenItemName === 'function' ? normalizeChickenItemName(filterItem) : String(filterItem || '').trim()).toUpperCase();
+      return normItem === normFilter;
     }
     function matchesSEPeriod(dateStr, periodOverride = null) {
       const p = periodOverride || currentSEPeriod;
@@ -3314,7 +3410,22 @@
       if (document.getElementById('wastageTableBody')) document.getElementById('wastageTableBody').innerHTML = fWas.length ? fWas.map(x=>`<tr><td class="px-4 py-2">${x.date}</td><td class="px-4 py-2 font-semibold">${x.item}</td><td class="px-4 py-2 text-xs">${x.qty??1} ${x.unit||''} • ₹${Number(x.rate||0).toFixed(2)}</td><td class="px-4 py-2 text-xs text-right font-bold text-orange-900">${(Number(x.wastagePcs ?? x.pieces ?? 0) > 0) ? (Number(x.wastagePcs ?? x.pieces) + ' Pcs') : '-'}</td><td class="px-4 py-2 text-xs">${x.reason||'Spoilage'}</td><td class="px-4 py-2 text-right font-bold text-orange-800">₹${Number(x.amount||0).toFixed(2)}</td><td class="px-4 py-2 text-xs">${x.by||''}</td><td class="px-4 py-2 text-center no-print"><button onclick="editWastageEntry('${x.id}')" class="admin-edit-delete-btn px-2 py-0.5 bg-amber-100 rounded text-xs font-bold mr-1">Edit</button><button onclick="deleteRecord('wastageEntries','${x.id}','Wastage')" class="admin-edit-delete-btn px-2 py-0.5 bg-red-50 text-red-700 rounded text-xs font-bold">Del</button></td></tr>`).join('') : `<tr><td colspan="8" class="px-4 py-6 text-center text-xs text-gray-400">No wastage entries.</td></tr>`;
       const cSel = document.getElementById('closingItemSelect');
       if (cSel) { const pv = cSel.value; cSel.innerHTML = (appState.stockItems||[]).map(i=>`<option value="${i}">${i}</option>`).join(''); if (pv) cSel.value = pv; }
-      const fClose = (appState.dailyStockClosings||[]).filter(x=>matchesSEPeriod(x.date)&&matchesSEItem(x.item));
+      const qfMode = window.closingQuickFilter || 'all';
+      const fClose = (appState.dailyStockClosings||[]).filter(x=>{
+        if (!x) return false;
+        const rawItem = String(x.item || '').trim();
+        const normItem = (typeof normalizeChickenItemName === 'function' ? normalizeChickenItemName(rawItem) : rawItem);
+        const itemUpper = normItem.toUpperCase();
+        if (qfMode === 'chicken') return itemUpper.includes('CHICKEN');
+        if (qfMode === 'mutton') return itemUpper.includes('MUTTON');
+        if (!matchesSEPeriod(x.date)) return false;
+        const filterItem = getSelectedStockItemFilter();
+        if (filterItem && filterItem !== 'all') {
+          const normFilter = (typeof normalizeChickenItemName === 'function' ? normalizeChickenItemName(filterItem) : String(filterItem || '').trim()).toUpperCase();
+          if (itemUpper !== normFilter && !(normFilter.includes('CHICKEN') && itemUpper.includes('CHICKEN'))) return false;
+        }
+        return true;
+      }).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
       if (document.getElementById('closingCountBadge')) document.getElementById('closingCountBadge').textContent = `${fClose.length} entries`;
       if (document.getElementById('closingStockTableBody')) document.getElementById('closingStockTableBody').innerHTML = fClose.length ? fClose.map(x=>`<tr><td class="px-4 py-2">${x.date}</td><td class="px-4 py-2 font-semibold">${x.item}</td><td class="px-4 py-2 text-right text-gray-700">${Number(x.prevStock??0)}</td><td class="px-4 py-2 text-right text-amber-800 font-semibold">${isMeatStockItem(x.item) ? Number(x.prevPieces??0) : '-'}</td><td class="px-4 py-2 text-right text-emerald-700 font-semibold">${Number(x.todayBuy??0)}</td><td class="px-4 py-2 text-right text-red-700 font-semibold">${Number(x.todayExpense??0)}</td><td class="px-4 py-2 text-right font-bold text-blue-900">${x.qty}</td><td class="px-4 py-2 text-right font-bold text-blue-800">${isMeatStockItem(x.item) ? Number(x.remainingPieces??0) : '-'}</td><td class="px-4 py-2">${x.unit||''}</td><td class="px-4 py-2 text-xs text-gray-500">${x.remarks||'-'}</td><td class="px-4 py-2 text-xs">${x.by||''}</td><td class="px-4 py-2 text-center no-print"><button onclick="editClosingEntry('${x.id}')" class="admin-edit-delete-btn px-2 py-0.5 bg-amber-100 rounded text-xs font-bold mr-1">Edit</button><button onclick="deleteRecord('dailyStockClosings','${x.id}','Opening & Closing Stock')" class="admin-edit-delete-btn px-2 py-0.5 bg-red-50 text-red-700 rounded text-xs font-bold">Del</button></td></tr>`).join('') : `<tr><td colspan="12" class="px-4 py-6 text-center text-xs text-gray-400">No daily opening &amp; closing stock entries.</td></tr>`;
       renderStaffPayroll();
@@ -3633,10 +3744,8 @@
           return eName === target;
         })
         .reduce((sum, e) => sum + Number(e.pieces || 0), 0);
-      const wastagePieces = (appState.wastageEntries || [])
-        .filter(e => e && e.date === dateStr && String(e.item || '').trim().toUpperCase() === target)
-        .reduce((sum, e) => sum + Number(e.wastagePcs ?? e.pieces ?? 0), 0);
-      const remPcs = Number(prevPiecesVal || 0) + addedPieces - expPieces - wastagePieces;
+      // Wastage is strictly excluded from opening/closing stock calculations
+      const remPcs = Number(prevPiecesVal || 0) + addedPieces - expPieces;
       return remPcs >= 0 ? Math.round(remPcs) : 0;
     }
     function cascadeClosingStockForItem(itemName) {
@@ -3726,8 +3835,7 @@
           })
           .reduce((sum, e) => sum + Number(e.pieces || 0), 0);
         const prevPiecesVal = Number(prevPiecesEl?.value || 0);
-        const remPieces = addedPieces - (expPieces + prevPiecesVal);
-        remPiecesEl.value = remPieces >= 0 ? Math.round(remPieces) : 0;
+        remPiecesEl.value = calcMeatRemainingPieces(itemName, dateStr, prevPiecesVal);
       }
 
       calcClosingRemaining();
@@ -4397,5 +4505,31 @@
       });
     });
   </script>
+<script>
+  function syncStockCommonDate(selectedDate) {
+    const commonEl = document.getElementById('stockCommonDate');
+    if (!commonEl) return;
+    const dateVal = selectedDate || commonEl.value || (new Date().toISOString().split('T')[0]);
+    if (commonEl.value !== dateVal) commonEl.value = dateVal;
+
+    const tabDateIds = ['stockDate', 'expenseDate', 'wastageDate', 'closingDate'];
+    tabDateIds.forEach(function (id) {
+      const el = document.getElementById(id);
+      if (el && el.value !== dateVal) {
+        el.value = dateVal;
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    const stockEl = document.getElementById('stockDate');
+    const commonEl = document.getElementById('stockCommonDate');
+    if (commonEl) {
+      const initialDate = (stockEl && stockEl.value) ? stockEl.value : (new Date().toISOString().split('T')[0]);
+      syncStockCommonDate(initialDate);
+    }
+  });
+</script>
 </body>
 </html>
