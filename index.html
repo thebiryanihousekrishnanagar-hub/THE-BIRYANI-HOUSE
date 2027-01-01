@@ -459,7 +459,7 @@
               <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-amber-200/80 pb-3">
                 <div>
                   <h4 class="text-sm sm:text-base font-extrabold text-gray-900 flex items-center gap-2">
-                    <span>Live Chicken &amp; Mutton Cooking Stock</span>
+                    <span>Live Chicken, Mutton &amp; Chicken Kosha Cooking Stock</span>
                     <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-200 text-amber-900">AUTO-DEDUCT</span>
                   </h4>
                   <p class="text-xs text-gray-600 mt-0.5">Proti din joto gulo Chicken ebong Mutton cooking hocche seta save korun; bill e sell hole automatic kome jabe.</p>
@@ -467,7 +467,7 @@
                 <button type="button" onclick="saveDailyCookingStock()" class="px-4 py-2 bg-biryani-red hover:bg-red-800 text-white rounded-xl text-xs font-bold shadow-sm transition no-print whitespace-nowrap">Save Cooked Count</button>
               </div>
 
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <!-- Chicken Card -->
                 <div class="bg-white rounded-2xl border border-orange-200 p-4 shadow-sm space-y-3">
                   <div class="flex items-center justify-between gap-3">
@@ -520,6 +520,34 @@
                     <div class="bg-emerald-50 border border-emerald-100 rounded-xl p-2 flex flex-col justify-center">
                       <span class="block text-[10px] font-bold uppercase text-emerald-800">Left</span>
                       <span id="tsMuttonLeftBadge" class="text-lg font-extrabold text-emerald-700 mt-0.5">0</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Chicken Kosha Card -->
+                <div class="bg-white rounded-2xl border border-amber-200 p-4 shadow-sm space-y-3">
+                  <div class="flex items-center justify-between gap-3">
+                    <div>
+                      <span class="text-xs font-extrabold uppercase tracking-wider text-amber-700">Chicken Kosha</span>
+                      <p class="text-[11px] text-gray-500">Chicken Kosha only (No Biryani Chicken)</p>
+                    </div>
+                    <div class="text-right">
+                      <span class="block text-[10px] font-bold uppercase text-gray-500">Live Remaining</span>
+                      <span id="tsChickenKoshaLiveRemaining" class="text-2xl font-extrabold text-emerald-700">0</span>
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-3 gap-2 text-center">
+                    <div class="bg-amber-50 border border-amber-100 rounded-xl p-2">
+                      <label for="tsChickenKoshaCookedInput" class="block text-[10px] font-bold uppercase text-amber-800 mb-1">Cooked</label>
+                      <input type="number" id="tsChickenKoshaCookedInput" min="0" step="1" value="0" onchange="saveDailyCookingStock(false)" class="w-full px-2 py-1 text-center border border-amber-300 rounded-lg text-sm font-extrabold text-gray-900 bg-white focus:ring-2 focus:ring-amber-500 outline-none" />
+                    </div>
+                    <div class="bg-red-50 border border-red-100 rounded-xl p-2 flex flex-col justify-center">
+                      <span class="block text-[10px] font-bold uppercase text-red-700">Sold</span>
+                      <span id="tsChickenKoshaSoldCount" class="text-lg font-extrabold text-biryani-red mt-0.5">0</span>
+                    </div>
+                    <div class="bg-emerald-50 border border-emerald-100 rounded-xl p-2 flex flex-col justify-center">
+                      <span class="block text-[10px] font-bold uppercase text-emerald-800">Left</span>
+                      <span id="tsChickenKoshaLeftBadge" class="text-lg font-extrabold text-emerald-700 mt-0.5">0</span>
                     </div>
                   </div>
                 </div>
@@ -2130,9 +2158,12 @@
       const mode2 = document.getElementById('billPaymentMode2')?.value || '';
       const combinedMode = (mode2 && paid2 > 0) ? `${mode1} (₹${paid1.toFixed(0)}) + ${mode2} (₹${paid2.toFixed(0)})` : mode1;
       const existingBill = editingId ? appState.bills.find(b => b.id === editingId) : null;
+      const billTime = existingBill && existingBill.time
+        ? existingBill.time
+        : new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
       const bill = {
         id: editingId || uid(), billNo: existingBill ? existingBill.billNo : getNextBillNo(),
-        date: document.getElementById('billDate').value || getTodayISO(), dueDate: document.getElementById('billDueDate')?.value || document.getElementById('billDate').value || getTodayISO(),
+        date: document.getElementById('billDate').value || getTodayISO(), time: billTime, dueDate: document.getElementById('billDueDate')?.value || document.getElementById('billDate').value || getTodayISO(),
         customerName: name, customerPhone: phone, paymentMode: combinedMode, paymentMode1: mode1, paidAmount1: paid1, paymentMode2: mode2, paidAmount2: paid2,
         items, subtotal, discount, total: grandTotal, paid, due, remarks: (document.getElementById('billRemarks')?.value || '').trim(), by: currentProfile
       };
@@ -3206,7 +3237,7 @@
       document.getElementById('totalCustomerDueDisplay').textContent = `₹${dueBills.reduce((s, b) => s + Number(b.due || 0), 0).toFixed(2)}`;
       const badge = document.getElementById('navDueBadge'); if (badge) { badge.textContent = String(dueBills.length); badge.classList.toggle('hidden', dueBills.length === 0); }
       const tbody = document.getElementById('customerDueTableBody'); if (!tbody) return;
-      tbody.innerHTML = dueBills.length ? dueBills.map(b => `<tr><td class="px-4 py-3 font-bold">#${b.billNo}</td><td class="px-4 py-3">${b.date}</td><td class="px-4 py-3 font-semibold text-amber-800">${b.dueDate||b.date||'-'}</td><td class="px-4 py-3"><div class="font-semibold">${b.customerName}</div><div class="text-xs text-gray-500">${b.customerPhone}</div></td><td class="px-4 py-3 text-right font-bold">₹${Number(b.total||0).toFixed(2)}</td><td class="px-4 py-3 text-right text-emerald-700">₹${Number(b.paid||0).toFixed(2)}</td><td class="px-4 py-3 text-right font-extrabold text-biryani-red">₹${Number(b.due||0).toFixed(2)}</td><td class="px-4 py-3 text-center"><button type="button" onclick="openPaymentModal('${b.id}')" class="px-3 py-1 bg-emerald-600 text-white rounded-lg text-xs font-bold">Record Payment</button></td></tr>`).join('') : `<tr><td colspan="8" class="px-4 py-8 text-center text-xs text-gray-400">No pending customer dues found.</td></tr>`;
+      tbody.innerHTML = dueBills.length ? dueBills.map(b => `<tr><td class="px-4 py-3 font-bold">#${b.billNo}</td><td class="px-4 py-3"><div>${b.date}</div>${b.time ? `<div class="text-[11px] text-gray-500 font-medium">${b.time}</div>` : ''}</td><td class="px-4 py-3 font-semibold text-amber-800">${b.dueDate||b.date||'-'}</td><td class="px-4 py-3"><div class="font-semibold">${b.customerName}</div><div class="text-xs text-gray-500">${b.customerPhone}</div></td><td class="px-4 py-3 text-right font-bold">₹${Number(b.total||0).toFixed(2)}</td><td class="px-4 py-3 text-right text-emerald-700">₹${Number(b.paid||0).toFixed(2)}</td><td class="px-4 py-3 text-right font-extrabold text-biryani-red">₹${Number(b.due||0).toFixed(2)}</td><td class="px-4 py-3 text-center"><button type="button" onclick="openPaymentModal('${b.id}')" class="px-3 py-1 bg-emerald-600 text-white rounded-lg text-xs font-bold">Record Payment</button></td></tr>`).join('') : `<tr><td colspan="8" class="px-4 py-8 text-center text-xs text-gray-400">No pending customer dues found.</td></tr>`;
     }
     function openInvoiceModal(billId) {
       const bill = (appState.bills || []).find(b => b.id === billId), bodyEl = document.getElementById('invoiceBodyContent'), modal = document.getElementById('invoiceModal');
@@ -3216,7 +3247,7 @@
       bodyEl.dataset.shareTitle = `Bill #${bill.billNo} - THE BIRYANI HOUSE`;
       bodyEl.dataset.shareFile = `Bill_${bill.billNo}_${String(bill.customerName || 'Customer').replace(/[^a-zA-Z0-9]+/g, '_').slice(0, 20)}`;
       const rows = (bill.items || []).map(it => `<tr><td class="py-1.5 text-left">${it.name}</td><td class="py-1.5 text-right">${it.qty}</td><td class="py-1.5 text-right">₹${Number(it.price||0).toFixed(2)}</td><td class="py-1.5 text-right font-semibold">₹${Number(it.amount||0).toFixed(2)}</td></tr>`).join('');
-      bodyEl.innerHTML = `<div class="text-center border-b border-gray-200 pb-3 mb-3"><h3 class="brand-font text-xl font-extrabold text-biryani-red">THE BIRYANI HOUSE</h3><p class="text-xs text-gray-600">Challange More, Krishnanagar, Nadia</p><p class="text-[11px] text-gray-400 mt-0.5">Bill #${bill.billNo} • Date: ${formatDateDDMMYYYY(bill.date)} • Mode: ${bill.paymentMode}</p></div><div class="flex justify-between text-xs text-gray-700 mb-3"><div><span class="font-bold">Customer:</span> ${bill.customerName}</div><div><span class="font-bold">Phone:</span> ${bill.customerPhone}</div></div><table class="w-full text-xs border-t border-b border-gray-200 mb-3"><thead class="text-gray-500 uppercase border-b border-gray-100"><tr><th class="py-1 text-left">Item</th><th class="py-1 text-right">Qty</th><th class="py-1 text-right">Rate</th><th class="py-1 text-right">Amt</th></tr></thead><tbody class="divide-y divide-gray-100">${rows}</tbody></table><div class="space-y-1 text-xs"><div class="flex justify-between"><span>Subtotal</span><span>₹${Number(bill.subtotal||0).toFixed(2)}</span></div><div class="flex justify-between"><span>Discount</span><span>-₹${Number(bill.discount||0).toFixed(2)}</span></div><div class="flex justify-between text-sm font-extrabold text-biryani-red border-t border-gray-200 pt-1"><span>Grand Total</span><span>₹${Number(bill.total||0).toFixed(2)}</span></div><div class="flex justify-between text-emerald-700 font-semibold"><span>Paid</span><span>₹${Number(bill.paid||0).toFixed(2)}</span></div><div class="flex justify-between text-gray-800 font-bold"><span>Balance Due</span><span>₹${Number(bill.due||0).toFixed(2)}</span></div></div>`;
+      bodyEl.innerHTML = `<div class="text-center border-b border-gray-200 pb-3 mb-3"><h3 class="brand-font text-xl font-extrabold text-biryani-red">THE BIRYANI HOUSE</h3><p class="text-xs text-gray-600">Challange More, Krishnanagar, Nadia</p><p class="text-[11px] text-gray-400 mt-0.5">Bill #${bill.billNo} • Date: ${formatDateDDMMYYYY(bill.date)}${bill.time ? ` • Time: ${bill.time}` : ''} • Mode: ${bill.paymentMode}</p></div><div class="flex justify-between text-xs text-gray-700 mb-3"><div><span class="font-bold">Customer:</span> ${bill.customerName}</div><div><span class="font-bold">Phone:</span> ${bill.customerPhone}</div></div><table class="w-full text-xs border-t border-b border-gray-200 mb-3"><thead class="text-gray-500 uppercase border-b border-gray-100"><tr><th class="py-1 text-left">Item</th><th class="py-1 text-right">Qty</th><th class="py-1 text-right">Rate</th><th class="py-1 text-right">Amt</th></tr></thead><tbody class="divide-y divide-gray-100">${rows}</tbody></table><div class="space-y-1 text-xs"><div class="flex justify-between"><span>Subtotal</span><span>₹${Number(bill.subtotal||0).toFixed(2)}</span></div><div class="flex justify-between"><span>Discount</span><span>-₹${Number(bill.discount||0).toFixed(2)}</span></div><div class="flex justify-between text-sm font-extrabold text-biryani-red border-t border-gray-200 pt-1"><span>Grand Total</span><span>₹${Number(bill.total||0).toFixed(2)}</span></div><div class="flex justify-between text-emerald-700 font-semibold"><span>Paid</span><span>₹${Number(bill.paid||0).toFixed(2)}</span></div><div class="flex justify-between text-gray-800 font-bold"><span>Balance Due</span><span>₹${Number(bill.due||0).toFixed(2)}</span></div></div>`;
       const waPhoneEl = document.getElementById('waPhoneOverride');
       if (waPhoneEl) waPhoneEl.value = bill.customerPhone || '';
       const dueBtn = document.getElementById('waDueReminderBtn');
@@ -3662,12 +3693,13 @@
       const selectedDate = (dateInput && dateInput.value) ? dateInput.value : getTodayISO();
       const chickenCooked = Math.max(0, Math.floor(Number(document.getElementById('tsChickenCookedInput')?.value || 0)));
       const muttonCooked = Math.max(0, Math.floor(Number(document.getElementById('tsMuttonCookedInput')?.value || 0)));
+      const chickenKoshaCooked = Math.max(0, Math.floor(Number(document.getElementById('tsChickenKoshaCookedInput')?.value || 0)));
       if (!appState.dailyCookingStock || typeof appState.dailyCookingStock !== 'object') {
         appState.dailyCookingStock = {};
       }
-      appState.dailyCookingStock[selectedDate] = { chickenCooked, muttonCooked };
-      saveState(`Updated cooked stock (${formatDateDDMMYYYY(selectedDate)}): Chicken ${chickenCooked}, Mutton ${muttonCooked}`);
-      if (showNotification) showToast(`Cooked stock saved! Chicken: ${chickenCooked}, Mutton: ${muttonCooked}`);
+      appState.dailyCookingStock[selectedDate] = { chickenCooked, muttonCooked, chickenKoshaCooked };
+      saveState(`Updated cooked stock (${formatDateDDMMYYYY(selectedDate)}): Chicken ${chickenCooked}, Mutton ${muttonCooked}, Chicken Kosha ${chickenKoshaCooked}`);
+      if (showNotification) showToast(`Cooked stock saved! Chicken: ${chickenCooked}, Mutton: ${muttonCooked}, Chicken Kosha: ${chickenKoshaCooked}`);
     }
 
     function resetTodaySaleDate() {
@@ -3735,27 +3767,36 @@
       if (document.getElementById('tsTotalRevenue')) document.getElementById('tsTotalRevenue').textContent = `₹${totalRevenue.toFixed(2)}`;
       if (document.getElementById('tsTopItem')) document.getElementById('tsTopItem').textContent = (topItem && topItem.qty > 0) ? `${topItem.name} (${topItem.qty})` : '-';
 
-      // Live Chicken & Mutton Cooking Stock auto-calculation
+      // Live Chicken, Mutton & Chicken Kosha Cooking Stock auto-calculation
       let chickenSold = 0;
       let muttonSold = 0;
+      let chickenKoshaSold = 0;
       billsForDate.forEach(b => {
         (b.items || []).forEach(it => {
           const n = String(it.name || '').toLowerCase();
           const q = Number(it.qty || 0);
-          if (n.includes('chicken') && !n.includes('kosha')) chickenSold += q;
+          if (n.includes('chicken') && n.includes('kosha')) {
+            chickenKoshaSold += q;
+          } else if (n.includes('chicken') && !n.includes('kosha')) {
+            chickenSold += q;
+          }
           if (n.includes('mutton') && !n.includes('liver') && !n.includes('kosha')) muttonSold += q;
         });
       });
-      const cookData = (appState.dailyCookingStock && appState.dailyCookingStock[selectedDate]) || { chickenCooked: 0, muttonCooked: 0 };
+      const cookData = (appState.dailyCookingStock && appState.dailyCookingStock[selectedDate]) || { chickenCooked: 0, muttonCooked: 0, chickenKoshaCooked: 0 };
       const chickenCooked = Number(cookData.chickenCooked || 0);
       const muttonCooked = Number(cookData.muttonCooked || 0);
+      const chickenKoshaCooked = Number(cookData.chickenKoshaCooked || 0);
       const chickenLeft = chickenCooked - chickenSold;
       const muttonLeft = muttonCooked - muttonSold;
+      const chickenKoshaLeft = chickenKoshaCooked - chickenKoshaSold;
 
       const cInput = document.getElementById('tsChickenCookedInput');
       if (cInput && document.activeElement !== cInput) cInput.value = chickenCooked;
       const mInput = document.getElementById('tsMuttonCookedInput');
       if (mInput && document.activeElement !== mInput) mInput.value = muttonCooked;
+      const ckInput = document.getElementById('tsChickenKoshaCookedInput');
+      if (ckInput && document.activeElement !== ckInput) ckInput.value = chickenKoshaCooked;
 
       const setStockDisplay = (remId, soldId, leftId, soldVal, leftVal) => {
         const remEl = document.getElementById(remId);
@@ -3770,6 +3811,7 @@
       };
       setStockDisplay('tsChickenLiveRemaining', 'tsChickenSoldCount', 'tsChickenLeftBadge', chickenSold, chickenLeft);
       setStockDisplay('tsMuttonLiveRemaining', 'tsMuttonSoldCount', 'tsMuttonLeftBadge', muttonSold, muttonLeft);
+      setStockDisplay('tsChickenKoshaLiveRemaining', 'tsChickenKoshaSoldCount', 'tsChickenKoshaLeftBadge', chickenKoshaSold, chickenKoshaLeft);
 
       const tbody = document.getElementById('todaySaleMenuTableBody');
       const tfoot = document.getElementById('todaySaleMenuTableFoot');
