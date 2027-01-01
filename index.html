@@ -174,6 +174,11 @@
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
           <span>New Customer Bill</span>
         </button>
+        <button data-tab="todaySale" data-protected="false" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-gray-300 hover:bg-gray-800 hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+          <span>Today Sale</span>
+          <span id="navTodaySaleBadge" class="ml-auto bg-emerald-500 text-gray-900 text-[10px] font-bold px-2 py-0.5 rounded-full">0</span>
+        </button>
         <button data-tab="dailySales" data-protected="false" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-gray-300 hover:bg-gray-800 hover:text-white">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
           <span>Daily Sales/Income</span>
@@ -277,6 +282,7 @@
       <nav id="mobileTabStrip" class="md:hidden bg-biryani-charcoal text-white border-b border-gray-700 overflow-x-auto no-scrollbar no-print sticky top-0 z-20" style="-webkit-overflow-scrolling: touch;">
         <div class="flex items-center gap-1.5 px-2.5 py-2 min-w-max">
           <button type="button" data-tab="billing" onclick="switchTab('billing')" class="mobile-tab-btn px-3 py-2 rounded-lg text-xs font-bold whitespace-nowrap bg-biryani-red text-white shadow-sm">New Bill</button>
+          <button type="button" data-tab="todaySale" onclick="switchTab('todaySale')" class="mobile-tab-btn px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap bg-gray-800 text-gray-200 hover:bg-gray-700">Today Sale</button>
           <button type="button" data-tab="dailySales" onclick="switchTab('dailySales')" class="mobile-tab-btn px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap bg-gray-800 text-gray-200 hover:bg-gray-700">Daily Sales</button>
           <button type="button" data-tab="customerDue" onclick="switchTab('customerDue')" class="mobile-tab-btn px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap bg-gray-800 text-gray-200 hover:bg-gray-700">Customer Due</button>
           <button type="button" data-tab="dashboard" onclick="switchTab('dashboard')" class="mobile-tab-btn hidden px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap bg-gray-800 text-gray-200 hover:bg-gray-700 flex items-center gap-1"><span>Dashboard</span><span class="tab-lock-badge hidden text-[10px]">🔒</span></button>
@@ -387,9 +393,15 @@
             </form>
           </div>
           <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-            <div class="px-5 py-4 border-b border-gray-200 flex items-center justify-between">
+            <div class="px-5 py-4 border-b border-gray-200 flex flex-wrap items-center justify-between gap-2">
               <h3 class="font-bold text-gray-800">Recent Customer Bills</h3>
-              <span class="text-xs text-gray-500" id="recentBillsCount">0 bills</span>
+              <div class="flex flex-wrap items-center gap-2 no-print">
+                <label for="recentBillsDateFilter" class="text-xs font-semibold text-gray-600">Date:</label>
+                <input type="date" id="recentBillsDateFilter" onchange="renderAll()" class="px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs font-semibold bg-white focus:ring-2 focus:ring-biryani-red outline-none" />
+                <button type="button" onclick="const el=document.getElementById('recentBillsDateFilter'); if(el){el.value=getTodayISO(); renderAll();}" class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-lg text-xs font-bold transition">Today</button>
+                <button type="button" onclick="const el=document.getElementById('recentBillsDateFilter'); if(el){el.value=''; renderAll();}" class="px-2.5 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-xs font-bold transition">All Dates</button>
+                <span class="text-xs text-gray-500 font-semibold" id="recentBillsCount">0 bills</span>
+              </div>
             </div>
             <div class="overflow-x-auto">
               <table class="w-full text-sm text-left">
@@ -398,6 +410,166 @@
                 </thead>
                 <tbody id="recentBillsTableBody" class="divide-y divide-gray-100"></tbody>
               </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2A: TODAY SALE (LIVE ITEM-WISE REPORT) -->
+        <section id="tab-todaySale" class="tab-section hidden space-y-6">
+          <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 sm:p-6 space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-gray-100 pb-4">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 class="text-lg sm:text-xl font-extrabold text-gray-900">Today Sale — Live Menu Report</h3>
+                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> LIVE
+                  </span>
+                </div>
+                <p class="text-xs text-gray-500 mt-0.5">Auto-calculates item-wise quantities immediately when a New Customer Bill is generated, edited, or deleted.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 no-print">
+                <input type="date" id="todaySaleDate" onchange="renderTodaySale()" class="px-3 py-2 border border-gray-300 rounded-xl text-xs font-semibold text-gray-800 focus:ring-2 focus:ring-biryani-red outline-none">
+                <button type="button" onclick="resetTodaySaleDate()" class="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-xl text-xs font-bold transition">Today</button>
+                <button type="button" onclick="printTodaySaleReport()" class="px-3 py-2 bg-biryani-red hover:bg-red-800 text-white rounded-xl text-xs font-bold shadow-sm transition">Print Report</button>
+              </div>
+            </div>
+
+            <!-- Live KPI Cards -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+              <div class="bg-gray-50 rounded-2xl p-4 border border-gray-200">
+                <p class="text-xs font-semibold text-gray-500">Total Bills</p>
+                <p id="tsTotalBills" class="text-2xl font-extrabold text-gray-900 mt-1">0</p>
+              </div>
+              <div class="bg-emerald-50 rounded-2xl p-4 border border-emerald-200">
+                <p class="text-xs font-semibold text-emerald-700">Total Items Sold</p>
+                <p id="tsTotalQty" class="text-2xl font-extrabold text-emerald-800 mt-1">0</p>
+              </div>
+              <div class="bg-amber-50 rounded-2xl p-4 border border-amber-200">
+                <p class="text-xs font-semibold text-amber-800">Total Bill Sales</p>
+                <p id="tsTotalRevenue" class="text-2xl font-extrabold text-amber-900 mt-1">₹0.00</p>
+              </div>
+              <div class="bg-red-50 rounded-2xl p-4 border border-red-200">
+                <p class="text-xs font-semibold text-biryani-red">Top Selling Item</p>
+                <p id="tsTopItem" class="text-base sm:text-lg font-extrabold text-gray-900 mt-1 truncate">-</p>
+              </div>
+            </div>
+
+            <!-- Live Chicken & Mutton Cooking Stock -->
+            <div class="border border-amber-200 bg-amber-50/40 rounded-2xl p-4 sm:p-5 space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-amber-200/80 pb-3">
+                <div>
+                  <h4 class="text-sm sm:text-base font-extrabold text-gray-900 flex items-center gap-2">
+                    <span>Live Chicken &amp; Mutton Cooking Stock</span>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-200 text-amber-900">AUTO-DEDUCT</span>
+                  </h4>
+                  <p class="text-xs text-gray-600 mt-0.5">Proti din joto gulo Chicken ebong Mutton cooking hocche seta save korun; bill e sell hole automatic kome jabe.</p>
+                </div>
+                <button type="button" onclick="saveDailyCookingStock()" class="px-4 py-2 bg-biryani-red hover:bg-red-800 text-white rounded-xl text-xs font-bold shadow-sm transition no-print whitespace-nowrap">Save Cooked Count</button>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Chicken Card -->
+                <div class="bg-white rounded-2xl border border-orange-200 p-4 shadow-sm space-y-3">
+                  <div class="flex items-center justify-between gap-3">
+                    <div>
+                      <span class="text-xs font-extrabold uppercase tracking-wider text-orange-700">Chicken Stock</span>
+                      <p class="text-[11px] text-gray-500">Chicken Biryani, Half, Extra Chicken</p>
+                    </div>
+                    <div class="text-right">
+                      <span class="block text-[10px] font-bold uppercase text-gray-500">Live Remaining</span>
+                      <span id="tsChickenLiveRemaining" class="text-2xl font-extrabold text-emerald-700">0</span>
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-3 gap-2 text-center">
+                    <div class="bg-orange-50 border border-orange-100 rounded-xl p-2">
+                      <label for="tsChickenCookedInput" class="block text-[10px] font-bold uppercase text-orange-800 mb-1">Cooked</label>
+                      <input type="number" id="tsChickenCookedInput" min="0" step="1" value="0" onchange="saveDailyCookingStock(false)" class="w-full px-2 py-1 text-center border border-orange-300 rounded-lg text-sm font-extrabold text-gray-900 bg-white focus:ring-2 focus:ring-orange-500 outline-none" />
+                    </div>
+                    <div class="bg-red-50 border border-red-100 rounded-xl p-2 flex flex-col justify-center">
+                      <span class="block text-[10px] font-bold uppercase text-red-700">Sold</span>
+                      <span id="tsChickenSoldCount" class="text-lg font-extrabold text-biryani-red mt-0.5">0</span>
+                    </div>
+                    <div class="bg-emerald-50 border border-emerald-100 rounded-xl p-2 flex flex-col justify-center">
+                      <span class="block text-[10px] font-bold uppercase text-emerald-800">Left</span>
+                      <span id="tsChickenLeftBadge" class="text-lg font-extrabold text-emerald-700 mt-0.5">0</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Mutton Card -->
+                <div class="bg-white rounded-2xl border border-rose-200 p-4 shadow-sm space-y-3">
+                  <div class="flex items-center justify-between gap-3">
+                    <div>
+                      <span class="text-xs font-extrabold uppercase tracking-wider text-rose-700">Mutton Stock</span>
+                      <p class="text-[11px] text-gray-500">Mutton Biryani, Extra Mutton</p>
+                    </div>
+                    <div class="text-right">
+                      <span class="block text-[10px] font-bold uppercase text-gray-500">Live Remaining</span>
+                      <span id="tsMuttonLiveRemaining" class="text-2xl font-extrabold text-emerald-700">0</span>
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-3 gap-2 text-center">
+                    <div class="bg-rose-50 border border-rose-100 rounded-xl p-2">
+                      <label for="tsMuttonCookedInput" class="block text-[10px] font-bold uppercase text-rose-800 mb-1">Cooked</label>
+                      <input type="number" id="tsMuttonCookedInput" min="0" step="1" value="0" onchange="saveDailyCookingStock(false)" class="w-full px-2 py-1 text-center border border-rose-300 rounded-lg text-sm font-extrabold text-gray-900 bg-white focus:ring-2 focus:ring-rose-500 outline-none" />
+                    </div>
+                    <div class="bg-red-50 border border-red-100 rounded-xl p-2 flex flex-col justify-center">
+                      <span class="block text-[10px] font-bold uppercase text-red-700">Sold</span>
+                      <span id="tsMuttonSoldCount" class="text-lg font-extrabold text-biryani-red mt-0.5">0</span>
+                    </div>
+                    <div class="bg-emerald-50 border border-emerald-100 rounded-xl p-2 flex flex-col justify-center">
+                      <span class="block text-[10px] font-bold uppercase text-emerald-800">Left</span>
+                      <span id="tsMuttonLeftBadge" class="text-lg font-extrabold text-emerald-700 mt-0.5">0</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Menu Item-wise Live Table -->
+            <div class="border border-gray-200 rounded-2xl overflow-hidden">
+              <div class="bg-gray-900 text-white px-4 py-3 flex items-center justify-between">
+                <h4 class="text-sm font-bold">Menu Item-wise Live Sell Count</h4>
+                <span id="tsDateBadge" class="text-xs font-semibold text-amber-300">-</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                  <thead class="bg-gray-50 text-gray-600 text-xs uppercase border-b border-gray-200">
+                    <tr>
+                      <th class="px-4 py-3">#</th>
+                      <th class="px-4 py-3">Menu Item</th>
+                      <th class="px-4 py-3 text-right">Rate (₹)</th>
+                      <th class="px-4 py-3 text-center">Qty Sold</th>
+                      <th class="px-4 py-3 text-right">Total Sale (₹)</th>
+                      <th class="px-4 py-3 w-36">Share</th>
+                    </tr>
+                  </thead>
+                  <tbody id="todaySaleMenuTableBody" class="divide-y divide-gray-100"></tbody>
+                  <tfoot id="todaySaleMenuTableFoot" class="bg-gray-50 font-extrabold text-gray-900 border-t-2 border-gray-200"></tfoot>
+                </table>
+              </div>
+            </div>
+
+            <!-- Bills Breakdown for Selected Date -->
+            <div class="border border-gray-200 rounded-2xl overflow-hidden">
+              <div class="bg-gray-50 px-4 py-3 border-b border-gray-200 flex items-center justify-between">
+                <h4 class="text-sm font-bold text-gray-800">Bills Generated on Selected Date</h4>
+                <span id="tsBillsCountBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-gray-200 text-gray-700">0 bills</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs sm:text-sm text-left">
+                  <thead class="bg-gray-50 text-gray-500 text-xs uppercase border-b border-gray-100">
+                    <tr>
+                      <th class="px-4 py-2.5">Bill #</th>
+                      <th class="px-4 py-2.5">Customer</th>
+                      <th class="px-4 py-2.5">Items Sold</th>
+                      <th class="px-4 py-2.5">Payment</th>
+                      <th class="px-4 py-2.5 text-right">Total (₹)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="todaySaleBillsTableBody" class="divide-y divide-gray-100"></tbody>
+                </table>
+              </div>
             </div>
           </div>
         </section>
@@ -1273,9 +1445,9 @@
     const PIN_SESSION_KEY = 'tbh_protected_tabs_unlocked_v1';
     const DEFAULT_PIN_PLAIN = '2027';
     const DEFAULT_PROFILE_PINS = { Admin: '2027', Arindam: '1001', Jhantu: '1002', Subho: '1003', Bani: '1004', Manager: '1005' };
-    const OPEN_TABS = new Set(['billing', 'dailySales', 'customerDue', 'stockExpense']);
+    const OPEN_TABS = new Set(['billing', 'todaySale', 'dailySales', 'customerDue', 'stockExpense']);
     const TAB_TITLES = {
-      dashboard: 'Dashboard', billing: 'New Customer Bill', dailySales: 'Daily Sales / Income',
+      dashboard: 'Dashboard', billing: 'New Customer Bill', todaySale: 'Today Sale (Live Report)', dailySales: 'Daily Sales / Income',
       customerDue: 'View Customer Due', stockExpense: 'Stock & Expense Sheet', staffPayroll: 'Staff & Payroll', ledgers: 'Supplier & Partner Ledger',
       bank: 'Bank Balance Sheet', reports: 'Print Reports Center', master: 'Master Management', settings: 'Cloud Sync & PIN'
     };
@@ -1669,6 +1841,7 @@
       });
       const titleEl = document.getElementById('pageTitle'); if (titleEl) titleEl.textContent = TAB_TITLES[tabName] || 'The Biryani House';
       if (tabName === 'reports') generateReportPreview();
+      if (tabName === 'todaySale') renderTodaySale();
       if (typeof resetTabDropdowns === 'function') resetTabDropdowns(tabName);
       syncAdminBackupUI(); syncAdminEditDeleteUI(); toggleSidebar(false);
     }
@@ -1676,7 +1849,7 @@
     let currentProfile = 'Admin', deleteCallback = null, deferredInstallPrompt = null;
     const DEFAULT_STATE = {
       lastBillNo: 0,
-      bills: [], dailySalesEntries: [], dailyClosingSheets: {}, stockEntries: [], expenseEntries: [], wastageEntries: [], dailyStockClosings: [], staffList: [], staffAttendance: [], staffAdvances: [],
+      bills: [], dailySalesEntries: [], dailyClosingSheets: {}, dailyCookingStock: {}, stockEntries: [], expenseEntries: [], wastageEntries: [], dailyStockClosings: [], staffList: [], staffAttendance: [], staffAdvances: [],
       supplierTxs: [], partnerTxs: [], bankTxs: [], activityLog: [],
       suppliers: ['Krishnanagar Meat Shop', 'Spice Wholesale', 'Local Rice Trader'],
       partners: ['Arindam', 'Jhantu', 'Subho', 'Bani'],
@@ -1880,7 +2053,17 @@
       showDuplicateCenterModal(msg, editFn, editId);
     }
 
+    function sortMasterListsAscending() {
+      if (Array.isArray(appState.menuItems)) {
+        appState.menuItems.sort((a, b) => String((a && a.name) || '').localeCompare(String((b && b.name) || ''), undefined, { sensitivity: 'base' }));
+      }
+      if (Array.isArray(appState.stockItems)) {
+        appState.stockItems.sort((a, b) => String(a || '').localeCompare(String(b || ''), undefined, { sensitivity: 'base' }));
+      }
+    }
+
     function saveState(logMessage = '') {
+      sortMasterListsAscending();
       if (logMessage) { appState.activityLog.unshift({ id: uid(), time: new Date().toLocaleString(), by: currentProfile, message: logMessage }); appState.activityLog = appState.activityLog.slice(0, 50); }
       try { localStorage.setItem('tbh_app_state_v1', JSON.stringify(appState)); } catch (err) { showToast('Local storage limit reached', 'error'); }
       if (typeof window.pushAppStateToCloud === 'function') window.pushAppStateToCloud(appState);
@@ -1890,7 +2073,7 @@
     function addBillItemRow() {
       const container = document.getElementById('billItemsContainer'); if (!container) return;
       const row = document.createElement('div'); row.className = 'grid grid-cols-12 gap-2 items-center bill-item-row';
-      const options = (appState.menuItems || []).map(m => `<option value="${m.name}" data-price="${m.price}">${m.name} (₹${m.price})</option>`).join('');
+      const options = (appState.menuItems || []).slice().sort((a, b) => String((a && a.name) || '').localeCompare(String((b && b.name) || ''), undefined, { sensitivity: 'base' })).map(m => `<option value="${m.name}" data-price="${m.price}">${m.name} (₹${m.price})</option>`).join('');
       row.innerHTML = `<select onchange="recalcBillTotals()" class="col-span-6 px-2.5 py-2 border border-gray-300 rounded-lg text-xs bg-white bill-item-select">${options}</select><input type="number" min="1" value="1" oninput="recalcBillTotals()" class="col-span-3 px-2.5 py-2 border border-gray-300 rounded-lg text-xs bill-item-qty" /><button type="button" onclick="this.parentElement.remove(); recalcBillTotals();" class="col-span-3 py-2 bg-red-50 hover:bg-red-100 text-red-700 rounded-lg text-xs font-bold">Remove</button>`;
       container.appendChild(row);
       if (typeof applySelectPlaceholders === 'function') applySelectPlaceholders(); recalcBillTotals();
@@ -2273,7 +2456,7 @@
     let currentDSPeriod = 'all';
     function setDailySalesPeriod(period) { currentDSPeriod = period; document.querySelectorAll('.ds-period-btn').forEach(btn => { btn.className = btn.dataset.dsPeriod === period ? 'ds-period-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-900 text-white' : 'ds-period-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 text-gray-700 hover:bg-gray-200'; }); renderAll(); }
     function matchesDSPeriod(dateStr) { if (currentDSPeriod === 'all') return true; const ref = document.getElementById('dsFilterDate')?.value || '2027-01-01'; if (!dateStr) return false; if (currentDSPeriod === 'daily') return dateStr === ref; if (currentDSPeriod === 'monthly') return dateStr.slice(0, 7) === ref.slice(0, 7); if (currentDSPeriod === 'yearly') return dateStr.slice(0, 4) === ref.slice(0, 4); return true; }
-    function populateDailySalesMenuDropdown() { const sel = document.getElementById('dsMenuItem'); if (!sel) return; const prev = sel.value, items = appState.menuItems || []; sel.innerHTML = items.length ? items.map(m => `<option value="${m.name}" data-price="${m.price}">${m.name} (₹${m.price})</option>`).join('') : `<option value="" data-price="0">No Menu Items</option>`; if (prev && items.some(m => m.name === prev)) sel.value = prev; syncDailySalesPrice(); }
+    function populateDailySalesMenuDropdown() { const sel = document.getElementById('dsMenuItem'); if (!sel) return; const prev = sel.value, items = (appState.menuItems || []).slice().sort((a, b) => String((a && a.name) || '').localeCompare(String((b && b.name) || ''), undefined, { sensitivity: 'base' })); sel.innerHTML = items.length ? items.map(m => `<option value="${m.name}" data-price="${m.price}">${m.name} (₹${m.price})</option>`).join('') : `<option value="" data-price="0">No Menu Items</option>`; if (prev && items.some(m => m.name === prev)) sel.value = prev; syncDailySalesPrice(); }
     function syncDailySalesPrice() {
       const sel = document.getElementById('dsMenuItem'), qty = Math.max(1, Number(document.getElementById('dsQty')?.value || 1)), discount = Math.max(0, Number(document.getElementById('dsDiscount')?.value || 0));
       const matched = (appState.menuItems || []).find(m => m.name === sel?.value), unitPrice = matched ? Number(matched.price || 0) : Number(sel?.selectedOptions?.[0]?.dataset?.price || 0), totalPrice = Math.max(0, (unitPrice * qty) - discount);
@@ -3474,7 +3657,185 @@
       }
     }
 
+    function saveDailyCookingStock(showNotification = true) {
+      const dateInput = document.getElementById('todaySaleDate');
+      const selectedDate = (dateInput && dateInput.value) ? dateInput.value : getTodayISO();
+      const chickenCooked = Math.max(0, Math.floor(Number(document.getElementById('tsChickenCookedInput')?.value || 0)));
+      const muttonCooked = Math.max(0, Math.floor(Number(document.getElementById('tsMuttonCookedInput')?.value || 0)));
+      if (!appState.dailyCookingStock || typeof appState.dailyCookingStock !== 'object') {
+        appState.dailyCookingStock = {};
+      }
+      appState.dailyCookingStock[selectedDate] = { chickenCooked, muttonCooked };
+      saveState(`Updated cooked stock (${formatDateDDMMYYYY(selectedDate)}): Chicken ${chickenCooked}, Mutton ${muttonCooked}`);
+      if (showNotification) showToast(`Cooked stock saved! Chicken: ${chickenCooked}, Mutton: ${muttonCooked}`);
+    }
+
+    function resetTodaySaleDate() {
+      const dateInput = document.getElementById('todaySaleDate');
+      if (dateInput) dateInput.value = getTodayISO();
+      renderTodaySale();
+    }
+
+    function renderTodaySale() {
+      const dateInput = document.getElementById('todaySaleDate');
+      const selectedDate = (dateInput && dateInput.value) ? dateInput.value : getTodayISO();
+      if (dateInput && !dateInput.value) dateInput.value = selectedDate;
+
+      const dateBadge = document.getElementById('tsDateBadge');
+      if (dateBadge) dateBadge.textContent = typeof formatDateDDMMYYYY === 'function' ? formatDateDDMMYYYY(selectedDate) : selectedDate;
+
+      const billsForDate = (appState.bills || []).filter(b => b.date === selectedDate);
+      const itemMap = new Map();
+
+      // Seed with all menu items so every menu item is visible
+      (appState.menuItems || []).forEach(m => {
+        const key = String(m.name || '').trim().toLowerCase();
+        if (!key) return;
+        itemMap.set(key, { name: m.name, rate: Number(m.price || 0), qty: 0, amount: 0 });
+      });
+
+      let totalQty = 0;
+      let totalRevenue = 0;
+
+      billsForDate.forEach(b => {
+        totalRevenue += Number(b.total || 0);
+        (b.items || []).forEach(it => {
+          const itemName = String(it.name || '').trim();
+          if (!itemName) return;
+          const key = itemName.toLowerCase();
+          const qty = Number(it.qty || 0);
+          const price = Number(it.price || 0);
+          const lineAmt = Number(it.total != null ? it.total : qty * price);
+          totalQty += qty;
+
+          if (itemMap.has(key)) {
+            const entry = itemMap.get(key);
+            entry.qty += qty;
+            entry.amount += lineAmt;
+          } else {
+            itemMap.set(key, { name: itemName, rate: price, qty: qty, amount: lineAmt });
+          }
+        });
+      });
+
+      const itemsList = Array.from(itemMap.values()).sort((a, b) => String((a && a.name) || '').localeCompare(String((b && b.name) || ''), undefined, { sensitivity: 'base' }));
+      const topItem = itemsList.reduce((best, cur) => (cur.qty > (best?.qty || 0) ? cur : best), null);
+      const sumItemAmt = itemsList.reduce((s, x) => s + x.amount, 0);
+
+      // Update sidebar badge (always reflect today's actual count)
+      const navBadge = document.getElementById('navTodaySaleBadge');
+      if (navBadge) {
+        const todayBills = (appState.bills || []).filter(b => b.date === getTodayISO());
+        const todayQty = todayBills.reduce((s, b) => s + (b.items || []).reduce((ss, it) => ss + Number(it.qty || 0), 0), 0);
+        navBadge.textContent = todayQty;
+      }
+
+      if (document.getElementById('tsTotalBills')) document.getElementById('tsTotalBills').textContent = billsForDate.length;
+      if (document.getElementById('tsTotalQty')) document.getElementById('tsTotalQty').textContent = totalQty;
+      if (document.getElementById('tsTotalRevenue')) document.getElementById('tsTotalRevenue').textContent = `₹${totalRevenue.toFixed(2)}`;
+      if (document.getElementById('tsTopItem')) document.getElementById('tsTopItem').textContent = (topItem && topItem.qty > 0) ? `${topItem.name} (${topItem.qty})` : '-';
+
+      // Live Chicken & Mutton Cooking Stock auto-calculation
+      let chickenSold = 0;
+      let muttonSold = 0;
+      billsForDate.forEach(b => {
+        (b.items || []).forEach(it => {
+          const n = String(it.name || '').toLowerCase();
+          const q = Number(it.qty || 0);
+          if (n.includes('chicken') && !n.includes('kosha')) chickenSold += q;
+          if (n.includes('mutton') && !n.includes('liver') && !n.includes('kosha')) muttonSold += q;
+        });
+      });
+      const cookData = (appState.dailyCookingStock && appState.dailyCookingStock[selectedDate]) || { chickenCooked: 0, muttonCooked: 0 };
+      const chickenCooked = Number(cookData.chickenCooked || 0);
+      const muttonCooked = Number(cookData.muttonCooked || 0);
+      const chickenLeft = chickenCooked - chickenSold;
+      const muttonLeft = muttonCooked - muttonSold;
+
+      const cInput = document.getElementById('tsChickenCookedInput');
+      if (cInput && document.activeElement !== cInput) cInput.value = chickenCooked;
+      const mInput = document.getElementById('tsMuttonCookedInput');
+      if (mInput && document.activeElement !== mInput) mInput.value = muttonCooked;
+
+      const setStockDisplay = (remId, soldId, leftId, soldVal, leftVal) => {
+        const remEl = document.getElementById(remId);
+        const soldEl = document.getElementById(soldId);
+        const leftEl = document.getElementById(leftId);
+        if (soldEl) soldEl.textContent = soldVal;
+        if (leftEl) leftEl.textContent = leftVal;
+        if (remEl) {
+          remEl.textContent = leftVal;
+          remEl.className = 'text-2xl font-extrabold ' + (leftVal <= 0 ? 'text-red-600' : leftVal <= 5 ? 'text-amber-600' : 'text-emerald-700');
+        }
+      };
+      setStockDisplay('tsChickenLiveRemaining', 'tsChickenSoldCount', 'tsChickenLeftBadge', chickenSold, chickenLeft);
+      setStockDisplay('tsMuttonLiveRemaining', 'tsMuttonSoldCount', 'tsMuttonLeftBadge', muttonSold, muttonLeft);
+
+      const tbody = document.getElementById('todaySaleMenuTableBody');
+      const tfoot = document.getElementById('todaySaleMenuTableFoot');
+      if (tbody) {
+        tbody.innerHTML = itemsList.length ? itemsList.map((it, idx) => {
+          const sharePct = sumItemAmt > 0 ? (it.amount / sumItemAmt) * 100 : 0;
+          const rowClass = it.qty > 0 ? 'bg-emerald-50/40' : '';
+          const qtyBadge = it.qty > 0
+            ? `<span class="inline-flex items-center justify-center min-w-[2.2rem] px-2 py-0.5 rounded-full bg-emerald-600 text-white font-extrabold text-xs">${it.qty}</span>`
+            : `<span class="text-gray-400 font-semibold text-xs">0</span>`;
+          return `<tr class="${rowClass} hover:bg-gray-50 transition">
+            <td class="px-4 py-2.5 text-xs text-gray-500">${idx + 1}</td>
+            <td class="px-4 py-2.5 font-bold text-gray-900">${it.name}</td>
+            <td class="px-4 py-2.5 text-right text-gray-600">₹${it.rate.toFixed(2)}</td>
+            <td class="px-4 py-2.5 text-center">${qtyBadge}</td>
+            <td class="px-4 py-2.5 text-right font-bold ${it.amount > 0 ? 'text-emerald-700' : 'text-gray-400'}">₹${it.amount.toFixed(2)}</td>
+            <td class="px-4 py-2.5">
+              <div class="flex items-center gap-2">
+                <div class="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden">
+                  <div class="h-full bg-emerald-500 rounded-full" style="width:${sharePct.toFixed(1)}%"></div>
+                </div>
+                <span class="text-[11px] font-semibold text-gray-600 w-9 text-right">${sharePct.toFixed(0)}%</span>
+              </div>
+            </td>
+          </tr>`;
+        }).join('') : `<tr><td colspan="6" class="px-4 py-8 text-center text-xs text-gray-400">No menu items found.</td></tr>`;
+      }
+
+      if (tfoot) {
+        tfoot.innerHTML = `<tr>
+          <td colspan="3" class="px-4 py-3 text-right uppercase text-xs">Total (Items Subtotal / Bill Total)</td>
+          <td class="px-4 py-3 text-center text-emerald-800">${totalQty}</td>
+          <td class="px-4 py-3 text-right text-emerald-800">₹${sumItemAmt.toFixed(2)} <span class="text-[11px] font-semibold text-gray-500 block">Net Bills: ₹${totalRevenue.toFixed(2)}</span></td>
+          <td class="px-4 py-3 text-xs text-gray-500">100%</td>
+        </tr>`;
+      }
+
+      const billsBadge = document.getElementById('tsBillsCountBadge');
+      if (billsBadge) billsBadge.textContent = `${billsForDate.length} bills`;
+
+      const billsTbody = document.getElementById('todaySaleBillsTableBody');
+      if (billsTbody) {
+        billsTbody.innerHTML = billsForDate.length ? billsForDate.map(b => {
+          const itemsSummary = (b.items || []).map(it => `${it.name} × ${it.qty}`).join(', ');
+          return `<tr class="hover:bg-gray-50">
+            <td class="px-4 py-2.5 font-bold text-biryani-red">#${b.billNo}</td>
+            <td class="px-4 py-2.5 font-semibold text-gray-800">${b.customerName || '-'}</td>
+            <td class="px-4 py-2.5 text-gray-600">${itemsSummary || '-'}</td>
+            <td class="px-4 py-2.5 text-gray-600">${b.paymentMode || '-'}</td>
+            <td class="px-4 py-2.5 text-right font-bold text-gray-900">₹${Number(b.total || 0).toFixed(2)}</td>
+          </tr>`;
+        }).join('') : `<tr><td colspan="5" class="px-4 py-6 text-center text-xs text-gray-400">No bills generated on this date yet.</td></tr>`;
+      }
+    }
+
+    function printTodaySaleReport() {
+      const dateInput = document.getElementById('todaySaleDate');
+      const selectedDate = (dateInput && dateInput.value) ? dateInput.value : getTodayISO();
+      const origTitle = document.title;
+      document.title = `THE_BIRYANI_HOUSE_Today_Sale_${selectedDate}`;
+      window.print();
+      document.title = origTitle;
+    }
+
     function renderAll() {
+      sortMasterListsAscending();
       const kpi = document.getElementById('kpiCardsContainer');
       if (kpi) {
         const totalDailySales = (appState.dailySalesEntries||[]).reduce((s,x)=>s+Number(x.totalPrice||0),0), totalSales = (appState.bills||[]).reduce((s,b)=>s+b.total,0) + totalDailySales, totalDue = (appState.bills||[]).reduce((s,b)=>s+b.due,0), totalExp = (appState.stockEntries||[]).reduce((s,x)=>s+Number(x.debit||0),0) + (appState.expenseEntries||[]).reduce((s,x)=>s+Number(x.amount||0),0);
@@ -3482,9 +3843,11 @@
       }
       const logList = document.getElementById('activityLogList');
       if (logList) logList.innerHTML = (appState.activityLog||[]).length ? appState.activityLog.map(l=>`<div class="px-5 py-2.5 flex items-center justify-between text-xs"><div><span class="font-bold text-biryani-red">${l.by}</span> — <span>${l.message}</span></div><span class="text-gray-400 whitespace-nowrap ml-2">${l.time}</span></div>`).join('') : `<div class="px-5 py-8 text-center text-xs text-gray-400">No activity recorded yet.</div>`;
-      document.getElementById('recentBillsCount').textContent = `${appState.bills.length} bills`;
-      document.getElementById('recentBillsTableBody').innerHTML = appState.bills.length ? appState.bills.map(b=>`<tr><td class="px-4 py-3 font-bold">#${b.billNo}</td><td class="px-4 py-3">${b.date}</td><td class="px-4 py-3"><div class="font-semibold">${b.customerName}</div><div class="text-xs text-gray-500">${b.customerPhone}</div></td><td class="px-4 py-3">${b.paymentMode}</td><td class="px-4 py-3 text-right font-bold">₹${b.total.toFixed(2)}</td><td class="px-4 py-3 text-right text-emerald-700">₹${b.paid.toFixed(2)}</td><td class="px-4 py-3 text-right ${b.due>0?'text-biryani-red font-bold':'text-gray-400'}">₹${b.due.toFixed(2)}</td><td class="px-4 py-3 text-center space-x-1 whitespace-nowrap"><button onclick="openInvoiceModal('${b.id}')" class="px-2 py-1 bg-biryani-red text-white rounded-lg text-xs font-bold">Print</button><button onclick="editBill('${b.id}')" class="admin-edit-delete-btn px-2 py-1 bg-amber-100 text-amber-900 rounded-lg text-xs font-bold">Edit</button><button onclick="deleteRecord('bills','${b.id}','Bill #${b.billNo}')" class="admin-edit-delete-btn px-2 py-1 bg-gray-100 text-red-700 rounded-lg text-xs font-bold">Del</button></td></tr>`).join('') : `<tr><td colspan="8" class="px-4 py-8 text-center text-xs text-gray-400">No customer bills created yet.</td></tr>`;
-      renderCustomerDues(); populateDailySalesMenuDropdown(); populateDailySettlementEntityDropdowns();
+      const billFilterDate = (document.getElementById('recentBillsDateFilter')?.value || '').trim();
+      const filteredBills = billFilterDate ? (appState.bills || []).filter(b => b.date === billFilterDate) : (appState.bills || []);
+      document.getElementById('recentBillsCount').textContent = billFilterDate ? `${filteredBills.length} bills (${formatDateDDMMYYYY(billFilterDate)})` : `${filteredBills.length} bills`;
+      document.getElementById('recentBillsTableBody').innerHTML = filteredBills.length ? filteredBills.map(b=>`<tr><td class="px-4 py-3 font-bold">#${b.billNo}</td><td class="px-4 py-3">${b.date}</td><td class="px-4 py-3"><div class="font-semibold">${b.customerName}</div><div class="text-xs text-gray-500">${b.customerPhone}</div></td><td class="px-4 py-3">${b.paymentMode}</td><td class="px-4 py-3 text-right font-bold">₹${b.total.toFixed(2)}</td><td class="px-4 py-3 text-right text-emerald-700">₹${b.paid.toFixed(2)}</td><td class="px-4 py-3 text-right ${b.due>0?'text-biryani-red font-bold':'text-gray-400'}">₹${b.due.toFixed(2)}</td><td class="px-4 py-3 text-center space-x-1 whitespace-nowrap"><button onclick="openInvoiceModal('${b.id}')" class="px-2 py-1 bg-biryani-red text-white rounded-lg text-xs font-bold">Print</button><button onclick="editBill('${b.id}')" class="admin-edit-delete-btn px-2 py-1 bg-amber-100 text-amber-900 rounded-lg text-xs font-bold">Edit</button><button onclick="deleteRecord('bills','${b.id}','Bill #${b.billNo}')" class="admin-edit-delete-btn px-2 py-1 bg-gray-100 text-red-700 rounded-lg text-xs font-bold">Del</button></td></tr>`).join('') : `<tr><td colspan="8" class="px-4 py-8 text-center text-xs text-gray-400">No customer bills created yet.</td></tr>`;
+      renderCustomerDues(); renderTodaySale(); populateDailySalesMenuDropdown(); populateDailySettlementEntityDropdowns();
       const sheetDate = getSelectedDailySheetDate();
       const filteredDS = (appState.dailySalesEntries||[]).filter(x=>x.date === sheetDate);
       if (document.getElementById('dsSheetDateBadge')) document.getElementById('dsSheetDateBadge').textContent = formatDateDDMMYYYY(sheetDate);
