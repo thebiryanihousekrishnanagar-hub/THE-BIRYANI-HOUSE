@@ -2868,7 +2868,110 @@
       printInvoiceModal('a4');
     }
 
-    function printSingleSectionReport(type) { const sel = document.getElementById('reportTypeSelect'); if (sel) sel.value = type; toggleReportPaymentModeFilter(); updatePrintDateRange(document.getElementById('reportFromDate')?.value || '2027-01-01', document.getElementById('reportToDate')?.value || '', type); switchTab('reports', true); generateReportPreview(); setTimeout(() => window.print(), 250); }
+    function printSingleSectionReport(type) {
+      const from = document.getElementById('reportFromDate')?.value || '2027-01-01';
+      const to = document.getElementById('reportToDate')?.value || '';
+      const inRange = (d) => !d || (d >= from && (!to || d <= to));
+      const periodLabel = `From ${formatDateDDMMYYYY(from)} to ${to ? formatDateDDMMYYYY(to) : 'Present / Open-Ended'}`;
+      let reportTitle = 'Official Report';
+      let bodyHtml = '';
+
+      if (type === 'supplier') {
+        reportTitle = 'Supplier Ledger Report';
+        const list = (appState.supplierTxs || []).filter(x => inRange(x.date));
+        const totalDue = list.reduce((s, x) => s + Number(x.opening || 0) + Number(x.buy || 0) - Number(x.paid || 0), 0);
+        const totalBuy = list.reduce((s, x) => s + Number(x.buy || 0), 0);
+        const totalPaid = list.reduce((s, x) => s + Number(x.paid || 0), 0);
+        bodyHtml = `
+          <div class="grid grid-cols-3 gap-2 mb-3 text-center">
+            <div class="bg-gray-50 border border-gray-200 rounded-lg p-2"><div class="text-[10px] font-bold uppercase text-gray-600">Total Buy</div><div class="text-sm font-extrabold text-gray-900">₹${totalBuy.toFixed(2)}</div></div>
+            <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-2"><div class="text-[10px] font-bold uppercase text-emerald-800">Total Paid</div><div class="text-sm font-extrabold text-emerald-800">₹${totalPaid.toFixed(2)}</div></div>
+            <div class="bg-red-50 border border-red-200 rounded-lg p-2"><div class="text-[10px] font-bold uppercase text-red-700">Total Supplier Due</div><div class="text-sm font-extrabold text-biryani-red">₹${totalDue.toFixed(2)}</div></div>
+          </div>
+          <table class="w-full text-xs text-left border-t border-gray-300">
+            <thead class="bg-gray-100 uppercase text-gray-600 border-b border-gray-200">
+              <tr><th class="p-2">Date</th><th class="p-2">Supplier</th><th class="p-2 text-right">Opening</th><th class="p-2 text-right">Buy</th><th class="p-2 text-right">Paid</th><th class="p-2 text-right">Due</th></tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+              ${list.length ? list.map(x => `<tr><td class="p-2 whitespace-nowrap">${formatDateDDMMYYYY(x.date)}</td><td class="p-2 font-semibold">${x.entity || ''}</td><td class="p-2 text-right">₹${Number(x.opening||0).toFixed(2)}</td><td class="p-2 text-right">₹${Number(x.buy||0).toFixed(2)}</td><td class="p-2 text-right">₹${Number(x.paid||0).toFixed(2)}</td><td class="p-2 text-right font-bold text-biryani-red">₹${(Number(x.opening||0)+Number(x.buy||0)-Number(x.paid||0)).toFixed(2)}</td></tr>`).join('') : `<tr><td colspan="6" class="p-4 text-center text-gray-400">No supplier ledger entries found.</td></tr>`}
+            </tbody>
+          </table>`;
+      } else if (type === 'partner') {
+        reportTitle = 'Partner Ledger Report';
+        const list = (appState.partnerTxs || []).filter(x => inRange(x.date));
+        const totalInvest = list.reduce((s, x) => s + Number(x.invest || 0), 0);
+        const totalPaid = list.reduce((s, x) => s + Number(x.paid || 0), 0);
+        const totalNet = list.reduce((s, x) => s + Number(x.opening || 0) + Number(x.invest || 0) - Number(x.paid || 0), 0);
+        bodyHtml = `
+          <div class="grid grid-cols-3 gap-2 mb-3 text-center">
+            <div class="bg-amber-50 border border-amber-200 rounded-lg p-2"><div class="text-[10px] font-bold uppercase text-amber-800">Total Invest</div><div class="text-sm font-extrabold text-amber-900">₹${totalInvest.toFixed(2)}</div></div>
+            <div class="bg-red-50 border border-red-200 rounded-lg p-2"><div class="text-[10px] font-bold uppercase text-red-700">Total Withdrawn/Paid</div><div class="text-sm font-extrabold text-biryani-red">₹${totalPaid.toFixed(2)}</div></div>
+            <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-2"><div class="text-[10px] font-bold uppercase text-emerald-800">Total Net Invest</div><div class="text-sm font-extrabold text-emerald-800">₹${totalNet.toFixed(2)}</div></div>
+          </div>
+          <table class="w-full text-xs text-left border-t border-gray-300">
+            <thead class="bg-amber-50 uppercase text-gray-600 border-b border-gray-200">
+              <tr><th class="p-2">Date</th><th class="p-2">Partner</th><th class="p-2 text-right">Opening</th><th class="p-2 text-right">Invest</th><th class="p-2 text-right">Paid</th><th class="p-2 text-right">Net Invest</th></tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+              ${list.length ? list.map(x => `<tr><td class="p-2 whitespace-nowrap">${formatDateDDMMYYYY(x.date)}</td><td class="p-2 font-semibold">${x.entity || ''}</td><td class="p-2 text-right">₹${Number(x.opening||0).toFixed(2)}</td><td class="p-2 text-right">₹${Number(x.invest||0).toFixed(2)}</td><td class="p-2 text-right">₹${Number(x.paid||0).toFixed(2)}</td><td class="p-2 text-right font-bold text-emerald-700">₹${(Number(x.opening||0)+Number(x.invest||0)-Number(x.paid||0)).toFixed(2)}</td></tr>`).join('') : `<tr><td colspan="6" class="p-4 text-center text-gray-400">No partner ledger entries found.</td></tr>`}
+            </tbody>
+          </table>`;
+      } else if (type === 'bank') {
+        reportTitle = 'Bank Balance Sheet Report';
+        const list = (appState.bankTxs || []).filter(x => inRange(x.date));
+        const totalCredit = list.reduce((s, x) => s + Number(x.credit || 0), 0);
+        const totalDebit = list.reduce((s, x) => s + Number(x.debit || 0), 0);
+        const totalCharges = list.reduce((s, x) => s + Number(x.charges || 0), 0);
+        const totalClosing = list.reduce((s, x) => s + Number(x.opening || 0) + Number(x.credit || 0) - Number(x.debit || 0) - Number(x.charges || 0), 0);
+        bodyHtml = `
+          <div class="grid grid-cols-4 gap-2 mb-3 text-center">
+            <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-2"><div class="text-[10px] font-bold uppercase text-emerald-800">Credit</div><div class="text-xs font-extrabold text-emerald-800">₹${totalCredit.toFixed(2)}</div></div>
+            <div class="bg-red-50 border border-red-200 rounded-lg p-2"><div class="text-[10px] font-bold uppercase text-red-700">Debit</div><div class="text-xs font-extrabold text-biryani-red">₹${totalDebit.toFixed(2)}</div></div>
+            <div class="bg-amber-50 border border-amber-200 rounded-lg p-2"><div class="text-[10px] font-bold uppercase text-amber-800">Charges</div><div class="text-xs font-extrabold text-amber-900">₹${totalCharges.toFixed(2)}</div></div>
+            <div class="bg-gray-100 border border-gray-300 rounded-lg p-2"><div class="text-[10px] font-bold uppercase text-gray-700">Closing Bal.</div><div class="text-xs font-extrabold text-emerald-800">₹${totalClosing.toFixed(2)}</div></div>
+          </div>
+          <table class="w-full text-xs text-left border-t border-gray-300">
+            <thead class="bg-gray-100 uppercase text-gray-600 border-b border-gray-200">
+              <tr><th class="p-2">Date</th><th class="p-2 text-right">Opening</th><th class="p-2 text-right">Credit</th><th class="p-2 text-right">Debit</th><th class="p-2 text-right">Charges</th><th class="p-2 text-right">Closing</th><th class="p-2">Remarks</th></tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+              ${list.length ? list.map(x => `<tr><td class="p-2 whitespace-nowrap">${formatDateDDMMYYYY(x.date)}</td><td class="p-2 text-right">₹${Number(x.opening||0).toFixed(2)}</td><td class="p-2 text-right text-emerald-700">₹${Number(x.credit||0).toFixed(2)}</td><td class="p-2 text-right text-red-700">₹${Number(x.debit||0).toFixed(2)}</td><td class="p-2 text-right">₹${Number(x.charges||0).toFixed(2)}</td><td class="p-2 text-right font-bold text-emerald-700">₹${(Number(x.opening||0)+Number(x.credit||0)-Number(x.debit||0)-Number(x.charges||0)).toFixed(2)}</td><td class="p-2">${x.remarks||''}</td></tr>`).join('') : `<tr><td colspan="7" class="p-4 text-center text-gray-400">No bank entries found.</td></tr>`}
+            </tbody>
+          </table>`;
+      } else {
+        const sel = document.getElementById('reportTypeSelect');
+        if (sel) sel.value = type;
+        toggleReportPaymentModeFilter();
+        updatePrintDateRange(from, to, type);
+        switchTab('reports', true);
+        generateReportPreview();
+        setTimeout(() => window.print(), 250);
+        return;
+      }
+
+      const bodyEl = document.getElementById('invoiceBodyContent');
+      const modal = document.getElementById('invoiceModal');
+      if (!bodyEl || !modal) { window.print(); return; }
+
+      bodyEl.dataset.billId = '';
+      bodyEl.dataset.shareType = `${type}_report`;
+      bodyEl.dataset.shareTitle = `${reportTitle} — ${periodLabel}`;
+      bodyEl.dataset.shareFile = `TBH_${type}_Report`.replace(/[^a-zA-Z0-9_-]+/g, '_');
+      const waPhoneEl = document.getElementById('waPhoneOverride'); if (waPhoneEl) waPhoneEl.value = '';
+      document.getElementById('waDueReminderBtn')?.classList.add('hidden');
+
+      bodyEl.innerHTML = `
+        <div class="text-center border-b-2 border-biryani-red pb-3 mb-3">
+          <h3 class="text-xl font-extrabold text-biryani-red">THE BIRYANI HOUSE</h3>
+          <p class="text-xs text-gray-600">Challange More, Krishnanagar, Nadia</p>
+          <p class="text-xs font-bold text-gray-900 mt-1">${reportTitle}</p>
+          <p class="text-[11px] font-semibold text-biryani-dark">${periodLabel}</p>
+        </div>
+        ${bodyHtml}
+      `;
+      modal.classList.remove('hidden');
+      printInvoiceModal('a4');
+    }
     function toggleReportPaymentModeFilter() { const type = document.getElementById('reportTypeSelect')?.value || 'dailySales'; document.getElementById('reportPaymentModeWrap')?.classList.toggle('hidden', type !== 'dailySales' && type !== 'all'); }
     function generateReportPreview() {
       const type = document.getElementById('reportTypeSelect')?.value || 'sales', from = document.getElementById('reportFromDate')?.value || '2027-01-01', to = document.getElementById('reportToDate')?.value || '', modeFilter = document.getElementById('reportPaymentModeSelect')?.value || 'all';
